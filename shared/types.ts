@@ -22,8 +22,8 @@ export interface CreateWishResponse {
 }
 
 export interface AppConfig {
-  /** LAN origins guests can reach (e.g. http://192.168.1.20:5173). */
-  lanOrigins: string[]
+  /** LAN IPv4 addresses of the host machine; the client adds its own protocol + port. */
+  lanAddresses: string[]
 }
 
 export interface ServerToClientEvents {
