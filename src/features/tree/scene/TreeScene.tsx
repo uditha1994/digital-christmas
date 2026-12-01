@@ -61,9 +61,10 @@ export interface TreeSceneProps {
   children?: React.ReactNode
   controlsRef?: React.RefObject<OrbitControlsImpl | null>
   autoRotate?: boolean
+  onPointerMissed?: () => void
 }
 
-export function TreeScene({ children, controlsRef, autoRotate = true }: TreeSceneProps) {
+export function TreeScene({ children, controlsRef, autoRotate = true, onPointerMissed }: TreeSceneProps) {
   const { dpr } = useQuality()
   const degrade = useQualityStore((s) => s.degrade)
   const progress = useRef(0)
@@ -75,11 +76,12 @@ export function TreeScene({ children, controlsRef, autoRotate = true }: TreeScen
       dpr={dpr}
       gl={{ antialias: false, powerPreference: 'high-performance', toneMapping: THREE.ACESFilmicToneMapping }}
       camera={{ fov: 34, position: [0, 4.2, 15] }}
+      onPointerMissed={onPointerMissed}
       onCreated={(state) => {
         const { gl, scene } = state
         if (import.meta.env.DEV) (window as unknown as { __r3f: unknown }).__r3f = state
         gl.setClearColor('#050505')
-        scene.fog = new THREE.FogExp2('#050505', 0.028)
+        scene.fog = new THREE.Fog('#050505', 19, 36)
       }}
     >
       <PerformanceMonitor onDecline={degrade} flipflops={2} />

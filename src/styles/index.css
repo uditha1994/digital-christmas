@@ -112,3 +112,7 @@
   from { stroke-dashoffset: 0; }
   to { stroke-dashoffset: -1; }
 }
+@keyframes shine {
+  0%, 100% { background-position: 120% 0; }
+  50% { background-position: -20% 0; }
+}
