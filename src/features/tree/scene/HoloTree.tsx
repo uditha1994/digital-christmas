@@ -1,0 +1,166 @@
+import { useMemo } from 'react'
+import { useFrame, useThree } from '@react-three/fiber'
+import * as THREE from 'three'
+import { foliageFragment, foliageVertex } from './shaders/foliage.ts'
+import { mulberry32, TIERS, TREE_BASE_Y, TREE_HEIGHT, tierRadius } from './treeShape.ts'
+import { useQuality } from './quality.ts'
+
+const PALETTE = {
+  deep: new THREE.Color('#0a5228'),
+  emerald: new THREE.Color('#16994e'),
+  jade: new THREE.Color('#3cc46e'),
+  mint: new THREE.Color('#b8f5c8'),
+  gold: new THREE.Color('#f1c675'),
+  white: new THREE.Color('#ffffff'),
+}
+
+interface Buffers {
+  position: Float32Array
+  scatter: Float32Array
+  color: Float32Array
+  size: Float32Array
+  phase: Float32Array
+  rise: Float32Array
+  count: number
+}
+
+/** Builds layered branch strands + tier shells + a faint trunk as one particle cloud. */
+function buildFoliage(density: number): Buffers {
+  const rand = mulberry32(2026)
+  const pts: number[] = []
+  const scatter: number[] = []
+  const cols: number[] = []
+  const sizes: number[] = []
+  const phases: number[] = []
+  const rises: number[] = []
+  const tmp = new THREE.Color()
+
+  const span = TREE_HEIGHT - TREE_BASE_Y
+  const push = (x: number, y: number, z: number, color: THREE.Color, size: number) => {
+    pts.push(x, y, z)
+    const r = 6 + rand() * 6
+    const a = rand() * Math.PI * 2
+    scatter.push(Math.cos(a) * r, -1.5 + rand() * 11, Math.sin(a) * r)
+    // shader output is not colour-managed, so store display (sRGB) values
+    const c = color.clone().convertLinearToSRGB()
+    cols.push(c.r, c.g, c.b)
+    sizes.push(size)
+    phases.push(rand())
+    rises.push((y - TREE_BASE_Y) / span)
+  }
+
+  const pickGreen = (tipness: number) => {
+    const roll = rand()
+    if (roll < 0.012) return tmp.copy(PALETTE.gold).multiplyScalar(0.9)
+    if (roll < 0.02) return tmp.copy(PALETTE.white).multiplyScalar(0.8)
+    tmp.copy(PALETTE.deep).lerp(PALETTE.emerald, rand())
+    tmp.lerp(PALETTE.jade, tipness * rand() * 0.8)
+    if (rand() < 0.04 * tipness) tmp.lerp(PALETTE.mint, 0.5)
+    return tmp.multiplyScalar(0.34 + 0.2 * rand())
+  }
+
+  // ── Branch strands per tier ──
+  for (let tier = 0; tier < TIERS; tier++) {
+    const tTop = (tier + 1) / TIERS
+    const tBot = tier / TIERS
+    const yTop = TREE_BASE_Y + span * tTop
+    const yBot = TREE_BASE_Y + span * tBot
+    const outerR = tierRadius(yBot + 0.001)
+    const branches = Math.round((14 + (TIERS - tier) * 5) * Math.sqrt(density))
+    for (let b = 0; b < branches; b++) {
+      const theta = (b / branches) * Math.PI * 2 + rand() * 0.35 + tier * 0.9
+      const startY = yTop - (yTop - yBot) * (0.15 + rand() * 0.25)
+      const endY = yBot + (yTop - yBot) * (rand() * 0.18)
+      const len = outerR * (0.82 + rand() * 0.22)
+      const steps = Math.round(len * 46 * density)
+      for (let s = 0; s < steps; s++) {
+        const u = s / steps
+        const r = 0.08 + u * len
+        // droop: a soft curve that dips toward the tip
+        const y = THREE.MathUtils.lerp(startY, endY, Math.pow(u, 1.35)) + Math.sin(u * Math.PI) * 0.08
+        const spread = 0.03 + u * 0.16
+        const ang = theta + (rand() - 0.5) * spread / Math.max(r, 0.2)
+        const x = Math.cos(ang) * r + (rand() - 0.5) * spread
+        const z = Math.sin(ang) * r + (rand() - 0.5) * spread
+        push(x, y + (rand() - 0.5) * spread * 0.7, z, pickGreen(u), 0.6 + rand() * 0.9 + u * 0.4)
+      }
+    }
+  }
+
+  // ── Volume fill on each tier skirt (gives the silhouette depth) ──
+  const shell = Math.round(7000 * density)
+  for (let i = 0; i < shell; i++) {
+    const y = TREE_BASE_Y + rand() * span
+    const R = tierRadius(y)
+    const depth = Math.pow(rand(), 0.45) // bias toward the surface
+    const r = R * depth
+    const a = rand() * Math.PI * 2
+    push(Math.cos(a) * r, y, Math.sin(a) * r, pickGreen(depth), 0.5 + rand() * 0.8)
+  }
+
+  // ── Faint trunk core ──
+  for (let i = 0; i < 380 * density; i++) {
+    const y = rand() * (TREE_HEIGHT * 0.85)
+    const a = rand() * Math.PI * 2
+    const r = rand() * 0.09
+    push(Math.cos(a) * r, y, Math.sin(a) * r, tmp.set('#3b5a40').multiplyScalar(0.5), 0.6)
+  }
+
+  return {
+    position: new Float32Array(pts),
+    scatter: new Float32Array(scatter),
+    color: new Float32Array(cols),
+    size: new Float32Array(sizes),
+    phase: new Float32Array(phases),
+    rise: new Float32Array(rises),
+    count: pts.length / 3,
+  }
+}
+
+export function HoloTree({ progress }: { progress: React.RefObject<number> }) {
+  const quality = useQuality()
+  const gl = useThree((s) => s.gl)
+
+  const geometry = useMemo(() => {
+    const b = buildFoliage(quality.foliageDensity)
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.BufferAttribute(b.position, 3))
+    g.setAttribute('aScatter', new THREE.BufferAttribute(b.scatter, 3))
+    g.setAttribute('aColor', new THREE.BufferAttribute(b.color, 3))
+    g.setAttribute('aSize', new THREE.BufferAttribute(b.size, 1))
+    g.setAttribute('aPhase', new THREE.BufferAttribute(b.phase, 1))
+    g.setAttribute('aRise', new THREE.BufferAttribute(b.rise, 1))
+    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, TREE_HEIGHT / 2, 0), 12)
+    return g
+  }, [quality.foliageDensity])
+
+  const material = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: foliageVertex,
+        fragmentShader: foliageFragment,
+        uniforms: {
+          uTime: { value: 0 },
+          uProgress: { value: 0 },
+          uPixelRatio: { value: 1 },
+          uSize: { value: 40 },
+          uHeight: { value: TREE_HEIGHT },
+        },
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      }),
+    [],
+  )
+
+  useFrame((state) => {
+    const uniforms = material.uniforms
+    uniforms.uTime.value = state.clock.elapsedTime
+    uniforms.uProgress.value = progress.current ?? 1
+    uniforms.uPixelRatio.value = gl.getPixelRatio()
+  })
+
+  return (
+    <points geometry={geometry} material={material} frustumCulled={false} />
+  )
+}
