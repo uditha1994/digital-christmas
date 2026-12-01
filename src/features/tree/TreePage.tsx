@@ -1,3 +1,9 @@
+import { TreeScene } from './scene/TreeScene.tsx'
+
 export default function TreePage() {
-  return <main className="h-full bg-void" />
+  return (
+    <main className="fixed inset-0 bg-void select-none">
+      <TreeScene />
+    </main>
+  )
 }
