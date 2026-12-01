@@ -69,7 +69,7 @@ function buildSlots(): THREE.Vector3[] {
     }
     const theta = rand() * Math.PI * 2
     // hang just inside the branch tips
-    candidates.push(surfacePoint(y, theta, 0.06 + rand() * 0.12))
+    candidates.push(surfacePoint(y, theta, -0.02 + rand() * 0.1))
   }
   const ordered: THREE.Vector3[] = []
   const minDist = new Float32Array(candidates.length).fill(Infinity)
