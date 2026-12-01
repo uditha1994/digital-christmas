@@ -1,2 +1,42 @@
-// Backend lands in feature/realtime-backend.
-console.log('Wish Tree server placeholder')
+import http from 'node:http'
+import fs from 'node:fs'
+import path from 'node:path'
+import express from 'express'
+import { config, lanAddresses, uploadsDir } from './config.ts'
+import { api, apiErrors } from './routes.ts'
+import { attachRealtime } from './realtime.ts'
+
+const app = express()
+app.disable('x-powered-by')
+app.set('trust proxy', 'loopback')
+
+app.use((_req, res, next) => {
+  res.set('X-Content-Type-Options', 'nosniff')
+  res.set('Referrer-Policy', 'same-origin')
+  next()
+})
+
+app.use('/api', api, apiErrors)
+
+// uploaded selfies are content-addressed (uuid names) → cache forever
+fs.mkdirSync(uploadsDir(), { recursive: true })
+app.use('/uploads', express.static(uploadsDir(), { immutable: true, maxAge: '365d', index: false, fallthrough: false }))
+
+if (config.isProd) {
+  app.use(express.static(config.distDir, { index: false, maxAge: '1h' }))
+  app.use('/assets', express.static(path.join(config.distDir, 'assets'), { immutable: true, maxAge: '365d' }))
+  // SPA fallback for /tree, /control, …
+  app.get(/^\/(?!api|uploads|socket\.io).*/, (_req, res) => res.sendFile(path.join(config.distDir, 'index.html')))
+}
+
+const server = http.createServer(app)
+attachRealtime(server)
+
+server.listen(config.port, '0.0.0.0', () => {
+  const webPort = config.isProd ? config.port : 5173
+  const lan = lanAddresses()
+  console.log(`\n  ✦ Wish Tree server on :${config.port}${config.isProd ? '' : ' (API — open the Vite URL below)'}`)
+  console.log(`    Tree display  → http://localhost:${webPort}/tree`)
+  for (const ip of lan) console.log(`    Guests (LAN)  → http://${ip}:${webPort}/control`)
+  console.log('')
+})
