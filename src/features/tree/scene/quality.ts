@@ -15,7 +15,7 @@ export interface QualitySettings {
 const PRESETS: Record<QualityTier, Omit<QualitySettings, 'tier'>> = {
   high: { foliageDensity: 1, dpr: [1, 2], bloom: true, reflections: true, snowCount: 900, trailDust: 2600 },
   medium: { foliageDensity: 0.7, dpr: [1, 1.5], bloom: true, reflections: false, snowCount: 550, trailDust: 1600 },
-  low: { foliageDensity: 0.45, dpr: [0.8, 1.25], bloom: true, reflections: false, snowCount: 300, trailDust: 900 },
+  low: { foliageDensity: 0.55, dpr: [0.8, 1.25], bloom: true, reflections: false, snowCount: 300, trailDust: 900 },
 }
 
 function detectInitialTier(): QualityTier {

@@ -16,7 +16,7 @@ export function CameraRig({ controlsRef }: { controlsRef: React.RefObject<{ targ
   useEffect(() => {
     const aspect = size.width / size.height
     const vFov = THREE.MathUtils.degToRad(camera.fov)
-    const needH = TREE_HEIGHT + 3.8 // tree + star + floor glow, with negative space
+    const needH = TREE_HEIGHT + 3.0 // tree + star + floor glow, with negative space
     const needW = 7.6
     const distH = needH / 2 / Math.tan(vFov / 2)
     const hFov = 2 * Math.atan(Math.tan(vFov / 2) * aspect)
