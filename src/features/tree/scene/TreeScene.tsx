@@ -8,6 +8,9 @@ import { HoloTree } from './HoloTree.tsx'
 import { TreeStar } from './TreeStar.tsx'
 import { HoloBase } from './HoloBase.tsx'
 import { Snowfall } from './Snowfall.tsx'
+import { SpiralTrail } from './SpiralTrail.tsx'
+import { TwinkleLights } from './TwinkleLights.tsx'
+import { AmbientDecorations } from '../decorations/AmbientDecorations.tsx'
 import { CAMERA_TARGET, CameraRig } from './CameraRig.tsx'
 import { useQuality, useQualityStore } from './quality.ts'
 
@@ -100,6 +103,9 @@ export function TreeScene({ children, controlsRef, autoRotate = true }: TreeScen
       <Suspense fallback={null}>
         <HoloTree progress={progress} />
         <TreeStar progress={progress} />
+        <SpiralTrail progress={progress} />
+        <TwinkleLights progress={progress} />
+        <AmbientDecorations progress={progress} />
         <HoloBase />
         <Snowfall />
         {children}

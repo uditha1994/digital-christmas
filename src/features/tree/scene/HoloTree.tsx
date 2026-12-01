@@ -56,7 +56,7 @@ function buildFoliage(density: number): Buffers {
     tmp.copy(PALETTE.deep).lerp(PALETTE.emerald, rand())
     tmp.lerp(PALETTE.jade, tipness * rand() * 0.8)
     if (rand() < 0.04 * tipness) tmp.lerp(PALETTE.mint, 0.5)
-    return tmp.multiplyScalar(0.34 + 0.2 * rand())
+    return tmp.multiplyScalar(0.3 + 0.18 * rand())
   }
 
   // ── Branch strands per tier ──
