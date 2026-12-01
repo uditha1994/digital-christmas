@@ -1,0 +1,54 @@
+import { useEffect } from 'react'
+import { fetchWishes } from '@/lib/api.ts'
+import { getSocket } from '@/lib/socket.ts'
+import { useWishStore } from '@/store/wishStore.ts'
+
+/**
+ * Tree display data flow:
+ *  1. load every persisted wish (no spotlight — they're already on the tree)
+ *  2. stream new wishes over the socket
+ *  3. after any reconnect, fetch whatever was missed since the last seq
+ */
+export function useWishSync() {
+  useEffect(() => {
+    const socket = getSocket()
+    const store = useWishStore.getState
+    let cancelled = false
+
+    const catchUp = async (initial: boolean) => {
+      for (let attempt = 0; !cancelled; attempt++) {
+        try {
+          const list = await fetchWishes(initial ? 0 : store().lastSeq)
+          if (initial) store().hydrate(list)
+          else list.forEach((w) => store().receive(w))
+          return
+        } catch {
+          await new Promise((r) => setTimeout(r, Math.min(8000, 1000 * 2 ** attempt)))
+        }
+      }
+    }
+
+    const onConnect = () => {
+      store().setConnection('online')
+      socket.emit('display:join')
+      // a fresh connection may have missed events while we were away
+      if (store().lastSeq > 0 || store().wishes.size > 0) void catchUp(false)
+    }
+    const onDisconnect = () => store().setConnection('offline')
+
+    void catchUp(true)
+    socket.on('connect', onConnect)
+    socket.on('disconnect', onDisconnect)
+    socket.on('wish:created', (w) => store().receive(w))
+    socket.on('wish:removed', ({ id }) => store().remove(id))
+    if (socket.connected) onConnect()
+
+    return () => {
+      cancelled = true
+      socket.off('connect', onConnect)
+      socket.off('disconnect', onDisconnect)
+      socket.off('wish:created')
+      socket.off('wish:removed')
+    }
+  }, [])
+}

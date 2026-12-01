@@ -1,0 +1,84 @@
+import { create } from 'zustand'
+import type { Wish } from '@shared/types.ts'
+import { SPOTLIGHT_MS } from '@shared/constants.ts'
+
+export type ConnectionState = 'connecting' | 'online' | 'offline'
+
+interface WishState {
+  wishes: Map<string, Wish>
+  /** ids that arrived live during this session (animate in + spotlight) */
+  fresh: Set<string>
+  /** queue of wish ids waiting for their 5-second spotlight */
+  spotlightQueue: string[]
+  spotlight: string | null
+  /** wish opened by clicking its decoration */
+  selected: string | null
+  connection: ConnectionState
+  lastSeq: number
+
+  hydrate: (list: Wish[]) => void
+  receive: (wish: Wish) => void
+  remove: (id: string) => void
+  nextSpotlight: () => void
+  select: (id: string | null) => void
+  setConnection: (c: ConnectionState) => void
+}
+
+export const useWishStore = create<WishState>((set, get) => ({
+  wishes: new Map(),
+  fresh: new Set(),
+  spotlightQueue: [],
+  spotlight: null,
+  selected: null,
+  connection: 'connecting',
+  lastSeq: 0,
+
+  hydrate: (list) =>
+    set((s) => {
+      const wishes = new Map(s.wishes)
+      let lastSeq = s.lastSeq
+      for (const w of list) {
+        wishes.set(w.id, w)
+        lastSeq = Math.max(lastSeq, w.seq)
+      }
+      return { wishes, lastSeq }
+    }),
+
+  receive: (wish) => {
+    const s = get()
+    if (s.wishes.has(wish.id)) return // duplicate delivery (reconnect replay)
+    const wishes = new Map(s.wishes).set(wish.id, wish)
+    const fresh = new Set(s.fresh).add(wish.id)
+    const queue = [...s.spotlightQueue, wish.id]
+    set({ wishes, fresh, spotlightQueue: queue, lastSeq: Math.max(s.lastSeq, wish.seq) })
+    if (!s.spotlight) get().nextSpotlight()
+  },
+
+  remove: (id) =>
+    set((s) => {
+      const wishes = new Map(s.wishes)
+      wishes.delete(id)
+      return {
+        wishes,
+        spotlightQueue: s.spotlightQueue.filter((x) => x !== id),
+        spotlight: s.spotlight === id ? null : s.spotlight,
+        selected: s.selected === id ? null : s.selected,
+      }
+    }),
+
+  nextSpotlight: () =>
+    set((s) => {
+      const [next, ...rest] = s.spotlightQueue
+      return { spotlight: next ?? null, spotlightQueue: rest }
+    }),
+
+  select: (id) => set({ selected: id }),
+  setConnection: (connection) => set({ connection }),
+}))
+
+/** Shorter spotlights when a queue builds up, so a rush of wishes never lags far behind. */
+export function spotlightDuration(queueLength: number) {
+  if (queueLength >= 6) return 3200
+  if (queueLength >= 3) return 4000
+  return SPOTLIGHT_MS
+}
