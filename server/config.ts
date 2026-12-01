@@ -11,7 +11,7 @@ export const config = {
   ),
   dataDir: path.resolve(process.env.DATA_DIR ?? path.join(root, 'data')),
   distDir: path.join(root, 'dist'),
-  /** Optional: enables DELETE /api/wishes/:id for moderation. */
+  /** Admin page key. If unset, one is generated and saved to data/admin.key. */
   adminKey: process.env.ADMIN_KEY ?? '',
   /** Max wishes per client IP per minute (protects against button mashing / abuse). */
   rateLimitPerMinute: Number(process.env.RATE_LIMIT_PER_MINUTE ?? 8),

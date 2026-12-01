@@ -2,6 +2,7 @@ import http from 'node:http'
 import fs from 'node:fs'
 import path from 'node:path'
 import express from 'express'
+import { adminKey } from './admin.ts'
 import { config, lanAddresses, uploadsDir } from './config.ts'
 import { api, apiErrors } from './routes.ts'
 import { attachRealtime } from './realtime.ts'
@@ -41,5 +42,6 @@ server.listen(config.port, '0.0.0.0', () => {
   console.log(`\n  ✦ Wish Tree server on :${config.port}${config.isProd ? '' : ' (API — open the Vite URL below)'}`)
   console.log(`    Tree display  → http://localhost:${webPort}/tree`)
   for (const ip of lan) console.log(`    Guests (LAN)  → http://${ip}:${webPort}/control`)
+  console.log(`    Admin         → http://localhost:${webPort}/admin  (key: ${adminKey})`)
   console.log('')
 })

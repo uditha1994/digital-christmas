@@ -59,6 +59,7 @@ const q = {
   kindCounts: db.prepare('SELECT decoration, COUNT(*) AS n FROM wishes WHERE deleted_at IS NULL GROUP BY decoration'),
   insert: db.prepare(`INSERT INTO wishes (id, client_id, name, message, photo_path, thumb_path, decoration, slot)
                       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`),
+  update: db.prepare('UPDATE wishes SET name = ?, message = ?, decoration = ? WHERE id = ? AND deleted_at IS NULL'),
   softDelete: db.prepare("UPDATE wishes SET deleted_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ? AND deleted_at IS NULL"),
 }
 
@@ -117,4 +118,16 @@ export function createWish(input: NewWish): { wish: Wish; duplicate: boolean } {
 
 export function removeWish(id: string): boolean {
   return Number(q.softDelete.run(id).changes) > 0
+}
+
+export interface WishEdit {
+  name: string | null
+  message: string
+  decoration: DecorationKind
+}
+
+/** Edits a live wish in place; its slot, photo and timestamps stay the same. */
+export function updateWish(id: string, edit: WishEdit): Wish | null {
+  const changes = Number(q.update.run(edit.name, edit.message, edit.decoration, id).changes)
+  return changes > 0 ? toWish(q.byId.get(id) as unknown as Row) : null
 }
