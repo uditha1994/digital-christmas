@@ -13,11 +13,11 @@ export function TreeStar({ progress }: { progress: React.RefObject<number> }) {
   const light = useRef<THREE.PointLight>(null)
 
   const geometry = useMemo(() => {
-    const g = new THREE.ExtrudeGeometry(starShape(0.42, 0.18), {
-      depth: 0.1,
+    const g = new THREE.ExtrudeGeometry(starShape(0.31, 0.135), {
+      depth: 0.07,
       bevelEnabled: true,
-      bevelThickness: 0.06,
-      bevelSize: 0.04,
+      bevelThickness: 0.045,
+      bevelSize: 0.03,
       bevelSegments: 4,
     })
     g.center()
@@ -47,18 +47,18 @@ export function TreeStar({ progress }: { progress: React.RefObject<number> }) {
       group.current.scale.setScalar(0.001 + ignite * (1 + Math.sin(t * 2.2) * 0.025))
     }
     if (halo.current) {
-      const s = (1.9 + Math.sin(t * 1.6) * 0.18) * ignite
+      const s = (1.4 + Math.sin(t * 1.6) * 0.13) * ignite
       halo.current.scale.set(s, s, 1)
     }
     if (rays.current) {
       rays.current.rotation.z = t * 0.12
       rays.current.scale.setScalar(ignite)
     }
-    if (light.current) light.current.intensity = ignite * (6 + Math.sin(t * 2.2) * 1.2)
+    if (light.current) light.current.intensity = ignite * (4.5 + Math.sin(t * 2.2) * 0.9)
   })
 
   return (
-    <group position={[0, TREE_HEIGHT + 0.12, 0]}>
+    <group position={[0, TREE_HEIGHT + 0.06, 0]}>
       <group ref={group}>
         <mesh geometry={geometry}>
           <meshStandardMaterial
@@ -84,7 +84,7 @@ export function TreeStar({ progress }: { progress: React.RefObject<number> }) {
         <group ref={rays}>
           {Array.from({ length: 6 }, (_, i) => (
             <mesh key={i} rotation={[0, 0, (i / 6) * Math.PI]} material={rayMaterial}>
-              <planeGeometry args={[i % 2 ? 2.2 : 3.4, 0.05]} />
+              <planeGeometry args={[i % 2 ? 1.6 : 2.5, 0.04]} />
             </mesh>
           ))}
         </group>

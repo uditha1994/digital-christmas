@@ -5,8 +5,8 @@ import { baubleMaterial, geo, mat, type Finish } from './assets.ts'
 
 export type DecorationModel = 'ball' | 'gift' | 'star' | 'snowflake' | 'bell' | 'ornament' | 'candy'
 
-const BAUBLE_FINISHES: Finish[] = ['gold', 'emerald', 'champagne', 'ruby', 'silver', 'gold', 'emerald']
-const GIFT_FINISHES = ['emerald', 'ruby', 'champagne', 'midnight'] as const
+const BAUBLE_FINISHES: Finish[] = ['ruby', 'gold', 'sapphire', 'fuchsia', 'silver', 'violet', 'tangerine', 'sky', 'champagne', 'midnight']
+const GIFT_FINISHES = ['ruby', 'sapphire', 'champagne', 'violet', 'fuchsia'] as const
 
 interface Props {
   model: DecorationModel

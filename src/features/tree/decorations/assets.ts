@@ -96,13 +96,18 @@ export const geo = {
 }
 
 // ───────────── Materials ─────────────
+// Jewel tones that stand out against the green foliage (no greens here on purpose)
 export const PALETTE = {
   gold: '#d9a648',
   champagne: '#e9d4a6',
-  emerald: '#0f7a4a',
-  ruby: '#8a1c2b',
   silver: '#d6dde0',
-  midnight: '#0f2a3a',
+  ruby: '#d4203f',
+  sapphire: '#2563eb',
+  violet: '#8b3fe0',
+  fuchsia: '#e8368f',
+  tangerine: '#f2781c',
+  sky: '#22b8e6',
+  midnight: '#1e3a8a',
 } as const
 export type Finish = keyof typeof PALETTE
 
@@ -116,7 +121,7 @@ export function baubleMaterial(finish: Finish) {
       clearcoat: 1,
       clearcoatRoughness: 0.06,
       emissive: PALETTE[finish],
-      emissiveIntensity: metal ? 0.06 : 0.12,
+      emissiveIntensity: metal ? 0.06 : 0.22,
       envMapIntensity: 1.4,
     })
   })
@@ -138,14 +143,14 @@ export const mat = {
   aurora: () =>
     once('m:aurora', () =>
       new THREE.MeshPhysicalMaterial({
-        color: '#1aa56a',
+        color: '#a855f7',
         metalness: 0.5,
         roughness: 0.1,
         clearcoat: 1,
         iridescence: 1,
         iridescenceIOR: 1.6,
-        emissive: '#0d6b45',
-        emissiveIntensity: 0.4,
+        emissive: '#6d28d9',
+        emissiveIntensity: 0.35,
       }),
     ),
   candy: () =>
@@ -171,7 +176,7 @@ export const mat = {
       tex.repeat.set(10, 1)
       return new THREE.MeshPhysicalMaterial({ map: tex, roughness: 0.25, clearcoat: 1, emissive: '#3a0a10', emissiveIntensity: 0.15 })
     }),
-  giftBox: (finish: 'emerald' | 'ruby' | 'champagne' | 'midnight') =>
+  giftBox: (finish: 'ruby' | 'sapphire' | 'violet' | 'champagne' | 'fuchsia') =>
     once(`m:gift:${finish}`, () =>
       new THREE.MeshPhysicalMaterial({
         color: PALETTE[finish],
@@ -180,7 +185,7 @@ export const mat = {
         sheen: 1,
         sheenColor: new THREE.Color('#ffffff'),
         emissive: PALETTE[finish],
-        emissiveIntensity: 0.1,
+        emissiveIntensity: 0.16,
       }),
     ),
 }
