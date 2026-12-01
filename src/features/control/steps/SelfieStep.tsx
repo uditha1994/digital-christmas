@@ -1,8 +1,9 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import type { ProcessedSelfie } from '@/lib/image.ts'
 import { Button } from '../components/Button.tsx'
 import { CameraIcon, ImageIcon, RetakeIcon, TrashIcon } from '../components/Icons.tsx'
+import { liveCameraSupported, useLiveCamera } from '../useLiveCamera.ts'
 
 interface Props {
   selfie: ProcessedSelfie | null
@@ -16,11 +17,31 @@ interface Props {
 export function SelfieStep({ selfie, processing, error, onFile, onRemove, onNext }: Props) {
   const cameraInput = useRef<HTMLInputElement>(null)
   const galleryInput = useRef<HTMLInputElement>(null)
+  const camera = useLiveCamera()
+  const [flash, setFlash] = useState(0)
+  const live = !!camera.stream
 
   const handle = (e: React.ChangeEvent<HTMLInputElement>) => {
+    camera.stop()
     onFile(e.target.files?.[0])
     e.target.value = '' // allow choosing the same file again
   }
+
+  // live preview where the browser allows it (https / localhost), otherwise the phone's own camera app
+  const openCamera = () => {
+    camera.clearError()
+    if (liveCameraSupported()) void camera.start('user')
+    else cameraInput.current?.click()
+  }
+
+  const shoot = async () => {
+    setFlash((n) => n + 1)
+    navigator.vibrate?.(15)
+    const file = await camera.capture()
+    if (file) onFile(file)
+  }
+
+  const shownError = camera.error ?? error
 
   return (
     <div className="flex flex-1 flex-col px-6 pb-8">
@@ -37,7 +58,19 @@ export function SelfieStep({ selfie, processing, error, onFile, onRemove, onNext
           </div>
           <div className="absolute inset-0 overflow-hidden rounded-[28px] bg-night">
             <AnimatePresence mode="wait">
-              {selfie ? (
+              {live ? (
+                <motion.div key="live" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0">
+                  <video
+                    ref={camera.video}
+                    playsInline
+                    muted
+                    autoPlay
+                    className={`h-full w-full object-cover ${camera.facing === 'user' ? '-scale-x-100' : ''}`}
+                  />
+                  {/* face guide */}
+                  <div className="pointer-events-none absolute inset-[14%_18%_26%] rounded-[50%] border border-dashed border-gold/40" />
+                </motion.div>
+              ) : selfie ? (
                 <motion.div
                   key={selfie.previewUrl}
                   initial={{ opacity: 0, scale: 1.08, filter: 'blur(12px)' }}
@@ -53,7 +86,8 @@ export function SelfieStep({ selfie, processing, error, onFile, onRemove, onNext
                 <motion.button
                   key="empty"
                   type="button"
-                  onClick={() => cameraInput.current?.click()}
+                  onClick={openCamera}
+                  disabled={camera.starting}
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
@@ -63,8 +97,19 @@ export function SelfieStep({ selfie, processing, error, onFile, onRemove, onNext
                   <span className="grid h-20 w-20 place-items-center rounded-full border border-gold/40 bg-gold/5 text-gold shadow-[0_0_40px_rgb(233_194_122/0.15)]">
                     <CameraIcon width={30} height={30} />
                   </span>
-                  <span className="text-sm">Tap to take a selfie</span>
+                  <span className="text-sm">{camera.starting ? 'Starting camera…' : 'Tap to take a selfie'}</span>
                 </motion.button>
+              )}
+            </AnimatePresence>
+            <AnimatePresence>
+              {flash > 0 && (
+                <motion.div
+                  key={flash}
+                  initial={{ opacity: 0.9 }}
+                  animate={{ opacity: 0 }}
+                  transition={{ duration: 0.5 }}
+                  className="pointer-events-none absolute inset-0 bg-white"
+                />
               )}
             </AnimatePresence>
             {processing && (
@@ -77,7 +122,7 @@ export function SelfieStep({ selfie, processing, error, onFile, onRemove, onNext
       </div>
 
       <AnimatePresence>
-        {error && (
+        {shownError && (
           <motion.p
             role="alert"
             initial={{ opacity: 0, y: -6 }}
@@ -85,23 +130,39 @@ export function SelfieStep({ selfie, processing, error, onFile, onRemove, onNext
             exit={{ opacity: 0 }}
             className="mt-4 rounded-xl border border-red-400/20 bg-red-500/10 px-4 py-3 text-center text-sm text-red-200"
           >
-            {error}
+            {shownError}
           </motion.p>
         )}
       </AnimatePresence>
 
-      {/* capture="user" opens the front camera on phones; the gallery input has no capture */}
+      {/* fallback: capture="user" asks the phone to open its front camera; the gallery input has no capture */}
       <input ref={cameraInput} type="file" accept="image/*" capture="user" className="hidden" onChange={handle} />
       <input ref={galleryInput} type="file" accept="image/*" className="hidden" onChange={handle} />
 
       <div className="mx-auto mt-6 w-full max-w-sm space-y-3">
-        {selfie ? (
+        {live ? (
+          <>
+            <Button onClick={shoot} icon={<CameraIcon width={20} height={20} />}>
+              Capture
+            </Button>
+            <div className={`grid gap-3 ${camera.canFlip ? 'grid-cols-2' : 'grid-cols-1'}`}>
+              {camera.canFlip && (
+                <Button variant="glass" onClick={() => void camera.flip()} icon={<RetakeIcon width={18} height={18} />}>
+                  Flip
+                </Button>
+              )}
+              <Button variant="glass" onClick={camera.stop}>
+                Cancel
+              </Button>
+            </div>
+          </>
+        ) : selfie ? (
           <>
             <Button onClick={onNext} disabled={processing}>
               Looks great — continue
             </Button>
             <div className="grid grid-cols-2 gap-3">
-              <Button variant="glass" onClick={() => cameraInput.current?.click()} icon={<RetakeIcon width={18} height={18} />}>
+              <Button variant="glass" onClick={openCamera} disabled={camera.starting} icon={<RetakeIcon width={18} height={18} />}>
                 Retake
               </Button>
               <Button variant="glass" onClick={onRemove} icon={<TrashIcon width={18} height={18} />}>
@@ -114,8 +175,8 @@ export function SelfieStep({ selfie, processing, error, onFile, onRemove, onNext
           </>
         ) : (
           <>
-            <Button onClick={() => cameraInput.current?.click()} icon={<CameraIcon width={20} height={20} />} disabled={processing}>
-              Take a selfie
+            <Button onClick={openCamera} icon={<CameraIcon width={20} height={20} />} disabled={processing || camera.starting}>
+              {camera.starting ? 'Starting camera…' : 'Take a selfie'}
             </Button>
             <Button variant="glass" onClick={() => galleryInput.current?.click()} icon={<ImageIcon width={20} height={20} />} disabled={processing}>
               Choose from gallery
