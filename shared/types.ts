@@ -28,6 +28,8 @@ export interface AppConfig {
 
 export interface ServerToClientEvents {
   'wish:created': (wish: Wish) => void
+  /** An admin edited the wish's text or decoration. */
+  'wish:updated': (wish: Wish) => void
   'wish:removed': (payload: { id: string }) => void
   /** Sent to the guest who made a wish once a tree display has shown it. */
   'wish:landed': (payload: { id: string }) => void

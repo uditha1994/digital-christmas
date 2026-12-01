@@ -18,6 +18,10 @@ interface WishState {
 
   hydrate: (list: Wish[]) => void
   receive: (wish: Wish) => void
+  /** apply an admin edit; ignored for wishes this display doesn't have */
+  update: (wish: Wish) => void
+  /** after a reconnect: add new wishes, apply edits, drop deleted ones */
+  reconcile: (list: Wish[]) => void
   remove: (id: string) => void
   nextSpotlight: () => void
   select: (id: string | null) => void
@@ -52,6 +56,18 @@ export const useWishStore = create<WishState>((set, get) => ({
     const queue = [...s.spotlightQueue, wish.id]
     set({ wishes, fresh, spotlightQueue: queue, lastSeq: Math.max(s.lastSeq, wish.seq) })
     if (!s.spotlight) get().nextSpotlight()
+  },
+
+  update: (wish) =>
+    set((s) => (s.wishes.has(wish.id) ? { wishes: new Map(s.wishes).set(wish.id, wish) } : {})),
+
+  reconcile: (list) => {
+    const live = new Set(list.map((w) => w.id))
+    for (const id of get().wishes.keys()) if (!live.has(id)) get().remove(id)
+    for (const w of list) {
+      if (get().wishes.has(w.id)) get().update(w)
+      else get().receive(w)
+    }
   },
 
   remove: (id) =>
