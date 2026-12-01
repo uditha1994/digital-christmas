@@ -20,11 +20,14 @@ app.use('/api', api, apiErrors)
 
 // uploaded selfies are content-addressed (uuid names) → cache forever
 fs.mkdirSync(uploadsDir(), { recursive: true })
-app.use('/uploads', express.static(uploadsDir(), { immutable: true, maxAge: '365d', index: false, fallthrough: false }))
+app.use('/uploads', express.static(uploadsDir(), { immutable: true, maxAge: '365d', index: false }), (_req, res) => {
+  res.status(404).end()
+})
 
 if (config.isProd) {
-  app.use(express.static(config.distDir, { index: false, maxAge: '1h' }))
+  // hashed build assets never change → cache forever; everything else briefly
   app.use('/assets', express.static(path.join(config.distDir, 'assets'), { immutable: true, maxAge: '365d' }))
+  app.use(express.static(config.distDir, { index: false, maxAge: '1h' }))
   // SPA fallback for /tree, /control, …
   app.get(/^\/(?!api|uploads|socket\.io).*/, (_req, res) => res.sendFile(path.join(config.distDir, 'index.html')))
 }

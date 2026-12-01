@@ -1,3 +1,4 @@
+import { pointScale } from './pointScale.ts'
 import { useMemo } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
@@ -88,7 +89,7 @@ export function Snowfall() {
   useFrame((s) => {
     const uniforms = material.uniforms
     uniforms.uTime.value = s.clock.elapsedTime
-    uniforms.uPixelRatio.value = gl.getPixelRatio()
+    uniforms.uPixelRatio.value = pointScale(gl)
   })
 
   return (

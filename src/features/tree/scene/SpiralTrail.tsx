@@ -1,3 +1,4 @@
+import { pointScale } from './pointScale.ts'
 import { useMemo } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
@@ -94,7 +95,7 @@ function Strand({ spec, seed, progress }: { spec: StrandSpec; seed: number; prog
   useFrame((state) => {
     const u = material.uniforms
     u.uTime.value = state.clock.elapsedTime
-    u.uPixelRatio.value = gl.getPixelRatio()
+    u.uPixelRatio.value = pointScale(gl)
     // draw the ribbon on once the tree has mostly assembled
     const p = THREE.MathUtils.clamp(((progress.current ?? 1) - 0.55) / 0.45, 0, 1)
     u.uReveal.value = p * 1.05
