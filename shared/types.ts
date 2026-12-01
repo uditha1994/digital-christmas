@@ -1,0 +1,41 @@
+import type { DecorationKind } from './constants.ts'
+
+export interface Wish {
+  id: string
+  /** Monotonic server sequence; also used to fetch missed wishes after a reconnect. */
+  seq: number
+  name: string | null
+  message: string
+  photoUrl: string
+  thumbUrl: string
+  decoration: DecorationKind
+  /** Index into the tree's deterministic decoration slots — unique per wish. */
+  slot: number
+  /** Server timestamp (ISO 8601). */
+  createdAt: string
+}
+
+export interface CreateWishResponse {
+  wish: Wish
+  /** True when this clientId was already submitted (idempotent retry). */
+  duplicate: boolean
+}
+
+export interface AppConfig {
+  /** LAN origins guests can reach (e.g. http://192.168.1.20:5173). */
+  lanOrigins: string[]
+}
+
+export interface ServerToClientEvents {
+  'wish:created': (wish: Wish) => void
+  'wish:removed': (payload: { id: string }) => void
+  /** Sent to the guest who made a wish once a tree display has shown it. */
+  'wish:landed': (payload: { id: string }) => void
+  'presence': (payload: { displays: number }) => void
+}
+
+export interface ClientToServerEvents {
+  'display:join': () => void
+  'wish:watch': (id: string) => void
+  'wish:landed': (id: string) => void
+}
