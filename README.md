@@ -25,13 +25,19 @@ Big-screen controls: **F** / double-click → fullscreen · **Q** → show/hide 
 
 Wishes are stored in `data/wishes.db` and selfies in `data/uploads/` — the tree reloads them on restart. Delete the `data/` folder to start a fresh party.
 
+### Admin page
+
+Open **`http://localhost:3000/admin`** to moderate during the party: search wishes, edit the text, name or decoration, or delete a wish. Every change shows up on the tree immediately.
+
+The page asks for the admin key. Set it with `ADMIN_KEY`, or leave it unset and the server generates one on first start, saves it in `data/admin.key` and prints it in the terminal next to the admin URL. `/admin?key=…` unlocks in one step (the key is then removed from the address bar). Keep the key to yourself — anyone with it can change wishes.
+
 ### Configuration (environment variables)
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `PORT` | `3000` | Production HTTP port |
 | `DATA_DIR` | `./data` | Database + uploads location |
-| `ADMIN_KEY` | _(off)_ | Enables moderation: `curl -X DELETE -H "x-admin-key: $ADMIN_KEY" http://host:3000/api/wishes/<id>` removes a wish live from every screen |
+| `ADMIN_KEY` | _(generated)_ | Key for the `/admin` page and the `PATCH`/`DELETE /api/wishes/:id` endpoints (`x-admin-key` header). If unset, a random key is saved to `data/admin.key` |
 | `RATE_LIMIT_PER_MINUTE` | `8` | Max new wishes per guest IP per minute |
 
 Append `?quality=high|medium|low` to `/tree` to force a rendering tier (it otherwise detects the device and adapts automatically if frames drop).
@@ -52,9 +58,10 @@ Phones on the same network can open `http://<your-LAN-IP>:5173/control` during d
 shared/            Wish types, socket event contracts, limits — used by both sides
 server/            Express 5 + Socket.IO + node:sqlite
   db.ts            schema, atomic slot + balanced decoration assignment, idempotency
-  routes.ts        GET/POST /api/wishes, GET /api/config, DELETE (admin)
+  routes.ts        GET/POST /api/wishes, GET /api/config, PATCH/DELETE (admin)
+  admin.ts         admin key (env or generated), constant-time check
   uploads.ts       multer (memory) → magic-byte check → content-addressed files
-  realtime.ts      wish:created/removed, display presence, per-wish "landed" acks
+  realtime.ts      wish:created/updated/removed, display presence, per-wish "landed" acks
 src/
   features/tree/
     scene/         Canvas, camera rig, lighting, bloom, quality tiers
@@ -65,6 +72,7 @@ src/
                    choreography + view offset), registry (3D ↔ HTML bridge)
     ui/            WishCard, WishSpotlight (5 s moment), WishDetail (click to view), TreeHud
   features/control/  mobile flow: steps, composer state machine, landed listener
+  features/admin/    /admin: key gate, live wish list, edit + delete
   lib/             image processing, API client with retries, socket, uuid
   store/           zustand wish store (spotlight queue, selection, connection)
 ```

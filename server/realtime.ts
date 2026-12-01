@@ -62,3 +62,7 @@ export function emitWishCreated(wish: Wish) {
 export function emitWishRemoved(id: string) {
   io?.emit('wish:removed', { id })
 }
+
+export function emitWishUpdated(wish: Wish) {
+  io?.emit('wish:updated', wish)
+}
