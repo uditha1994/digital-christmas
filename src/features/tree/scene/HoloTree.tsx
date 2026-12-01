@@ -1,3 +1,4 @@
+import { pointScale } from './pointScale.ts'
 import { useMemo } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
@@ -157,7 +158,7 @@ export function HoloTree({ progress }: { progress: React.RefObject<number> }) {
     const uniforms = material.uniforms
     uniforms.uTime.value = state.clock.elapsedTime
     uniforms.uProgress.value = progress.current ?? 1
-    uniforms.uPixelRatio.value = gl.getPixelRatio()
+    uniforms.uPixelRatio.value = pointScale(gl)
   })
 
   return (

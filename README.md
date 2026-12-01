@@ -1,8 +1,86 @@
-# ✦ Digital Christmas — Holographic Wish Tree
+# ✦ The Wish Tree — a holographic, real-time Christmas installation
 
-An interactive, real-time 3D holographic Christmas tree for parties.
+A full-screen **3D holographic Christmas tree** for a TV or projector, plus a **mobile control panel** where party guests send a selfie and a Christmas wish. Every wish flies up out of the hologram emitter, is spotlighted for five seconds, then collapses into its own glowing decoration — and anyone can tap that decoration later to read it again.
 
-- **`/tree`** – full-screen holographic 3D tree for a TV / projector.
-- **`/control`** – mobile-first panel where guests send a selfie + Christmas wish that lands on the tree as a live decoration.
+| Route | Who | What |
+| --- | --- | --- |
+| `/tree` | The big screen | Full-screen 3D tree: particle foliage, golden star, infinity light ribbon, animated decorations, live wish ornaments |
+| `/control` | Guests' phones | Welcome → selfie → wish → send → "Your Christmas wish is now part of the tree!" |
+| `/` | Anyone | Small chooser between the two |
 
-> Work in progress — see branches for step-by-step development.
+## Run it at the party
+
+Requires **Node.js 22.13+** (uses the built-in `node:sqlite`, no native modules).
+
+```bash
+npm install
+npm run party        # build + start on http://0.0.0.0:3000
+```
+
+1. Connect the laptop to the **same Wi-Fi** the guests use, and plug it into the TV/projector.
+2. Open **`http://localhost:3000/tree?qr=1`** on the big screen and press **F** for fullscreen.
+3. Guests scan the QR code in the corner (it uses the laptop's LAN address, e.g. `http://192.168.1.20:3000/control`). The terminal also prints these URLs.
+
+Big-screen controls: **F** / double-click → fullscreen · **Q** → show/hide join QR · drag → rotate · click a decoration → open its wish · **Esc** → close. The cursor and hints hide themselves when idle.
+
+Wishes are stored in `data/wishes.db` and selfies in `data/uploads/` — the tree reloads them on restart. Delete the `data/` folder to start a fresh party.
+
+### Configuration (environment variables)
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `PORT` | `3000` | Production HTTP port |
+| `DATA_DIR` | `./data` | Database + uploads location |
+| `ADMIN_KEY` | _(off)_ | Enables moderation: `curl -X DELETE -H "x-admin-key: $ADMIN_KEY" http://host:3000/api/wishes/<id>` removes a wish live from every screen |
+| `RATE_LIMIT_PER_MINUTE` | `8` | Max new wishes per guest IP per minute |
+
+Append `?quality=high|medium|low` to `/tree` to force a rendering tier (it otherwise detects the device and adapts automatically if frames drop).
+
+## Develop
+
+```bash
+npm run dev          # Vite on :5173 (with --host for phones) + API on :3001
+npm run typecheck
+npm run build
+```
+
+Phones on the same network can open `http://<your-LAN-IP>:5173/control` during development.
+
+## Architecture
+
+```
+shared/            Wish types, socket event contracts, limits — used by both sides
+server/            Express 5 + Socket.IO + node:sqlite
+  db.ts            schema, atomic slot + balanced decoration assignment, idempotency
+  routes.ts        GET/POST /api/wishes, GET /api/config, DELETE (admin)
+  uploads.ts       multer (memory) → magic-byte check → content-addressed files
+  realtime.ts      wish:created/removed, display presence, per-wish "landed" acks
+src/
+  features/tree/
+    scene/         Canvas, camera rig, lighting, bloom, quality tiers
+                   HoloTree (particle foliage shader), SpiralTrail (infinity ribbon),
+                   TreeStar, HoloBase, Snowfall, TwinkleLights, treeShape (silhouette + slots)
+    decorations/   shared geometries/materials + Decoration models with idle animations
+    wishes/        WishOrnament (flight, medallion, interaction), SceneDirector (camera
+                   choreography + view offset), registry (3D ↔ HTML bridge)
+    ui/            WishCard, WishSpotlight (5 s moment), WishDetail (click to view), TreeHud
+  features/control/  mobile flow: steps, composer state machine, landed listener
+  lib/             image processing, API client with retries, socket, uuid
+  store/           zustand wish store (spotlight queue, selection, connection)
+```
+
+**How a wish travels**
+
+1. The phone validates, orients, resizes (1080 px) and compresses the selfie (WebP → JPEG fallback) and makes a 256 px face-biased thumbnail.
+2. `POST /api/wishes` with a client-generated idempotency key; retries with backoff reuse the key, so flaky Wi-Fi can't create duplicates.
+3. The server verifies image bytes, sanitises text, and in one transaction assigns a **unique slot** and the **least-used decoration kind** (balanced tree), with a server timestamp and UUID.
+4. `wish:created` is broadcast; every tree display queues it for its spotlight. After a reconnect, displays fetch `?since=<lastSeq>` so nothing is missed.
+5. The ornament spirals up from the emitter to its slot, the card collapses into it, and the display emits `wish:landed` → the guest's phone shows "Glowing on the tree right now".
+
+**Placement.** Slots are generated once, deterministically, by farthest-point sampling over the tree's layered surface. Every prefix of the ordered list is evenly spread, so the tree looks balanced with 5 wishes or 300, and slot *N* is the same spot on every screen.
+
+## Git workflow
+
+`main` holds releases, `develop` integrates features, and each phase was built on its own branch and merged with `--no-ff`:
+
+`feature/project-setup` → `feature/hologram-tree` → `feature/tree-animations` → `feature/control-panel` → `feature/realtime-backend` → `feature/interactive-wishes` → `chore/polish-and-docs`

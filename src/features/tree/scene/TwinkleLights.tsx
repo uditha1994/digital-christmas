@@ -1,3 +1,4 @@
+import { pointScale } from './pointScale.ts'
 import { useMemo } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
@@ -97,7 +98,7 @@ export function TwinkleLights({ count = 170, progress }: { count?: number; progr
 
   useFrame((s) => {
     material.uniforms.uTime.value = s.clock.elapsedTime
-    material.uniforms.uPixelRatio.value = gl.getPixelRatio()
+    material.uniforms.uPixelRatio.value = pointScale(gl)
     material.uniforms.uProgress.value = progress.current ?? 1
   })
 

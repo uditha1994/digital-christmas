@@ -67,6 +67,7 @@ export interface TreeSceneProps {
 export function TreeScene({ children, controlsRef, autoRotate = true, onPointerMissed }: TreeSceneProps) {
   const { dpr } = useQuality()
   const degrade = useQualityStore((s) => s.degrade)
+  const upgrade = useQualityStore((s) => s.upgrade)
   const progress = useRef(0)
   const localControls = useRef<OrbitControlsImpl | null>(null)
   const controls = controlsRef ?? localControls
@@ -84,7 +85,7 @@ export function TreeScene({ children, controlsRef, autoRotate = true, onPointerM
         scene.fog = new THREE.Fog('#050505', 19, 36)
       }}
     >
-      <PerformanceMonitor onDecline={degrade} flipflops={2} />
+      <PerformanceMonitor onDecline={degrade} onIncline={upgrade} flipflops={4} />
       <AdaptiveDpr pixelated={false} />
       <EntranceClock progress={progress} />
       <CameraRig controlsRef={controls as React.RefObject<never>} />

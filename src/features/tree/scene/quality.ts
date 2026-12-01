@@ -34,7 +34,11 @@ function detectInitialTier(): QualityTier {
 interface QualityStore extends QualitySettings {
   setTier: (tier: QualityTier) => void
   degrade: () => void
+  upgrade: () => void
 }
+
+const ORDER: QualityTier[] = ['low', 'medium', 'high']
+const hidden = () => typeof document !== 'undefined' && document.visibilityState !== 'visible'
 
 const initial = detectInitialTier()
 
@@ -42,8 +46,16 @@ export const useQualityStore = create<QualityStore>((set, get) => ({
   tier: initial,
   ...PRESETS[initial],
   setTier: (tier) => set({ tier, ...PRESETS[tier] }),
+  // a hidden/background tab reports terrible FPS — never judge quality from that
   degrade: () => {
-    const next: QualityTier = get().tier === 'high' ? 'medium' : 'low'
+    if (hidden()) return
+    const next = ORDER[Math.max(0, ORDER.indexOf(get().tier) - 1)]
+    if (next !== get().tier) set({ tier: next, ...PRESETS[next] })
+  },
+  // recover, but never above what the device was detected to handle
+  upgrade: () => {
+    if (hidden()) return
+    const next = ORDER[Math.min(ORDER.indexOf(initial), ORDER.indexOf(get().tier) + 1)]
     if (next !== get().tier) set({ tier: next, ...PRESETS[next] })
   },
 }))
