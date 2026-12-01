@@ -15,6 +15,16 @@ interface WishState {
   selected: string | null
   connection: ConnectionState
   lastSeq: number
+  /** slideshow mode: replays saved wishes one by one through the spotlight */
+  slideshow: boolean
+  /** seq of the wish the slideshow showed last */
+  slideCursor: number
+  /** last wish featured by the spotlight (new or slide), so the show doesn't repeat it straight away */
+  lastFeatured: string | null
+
+  setSlideshow: (on: boolean) => void
+  /** feature the next saved wish (only when nothing else is on screen) */
+  nextSlide: () => void
 
   hydrate: (list: Wish[]) => void
   receive: (wish: Wish) => void
@@ -36,6 +46,22 @@ export const useWishStore = create<WishState>((set, get) => ({
   selected: null,
   connection: 'connecting',
   lastSeq: 0,
+  slideshow: false,
+  slideCursor: 0,
+  lastFeatured: null,
+
+  setSlideshow: (slideshow) => set({ slideshow }),
+
+  nextSlide: () => {
+    const s = get()
+    if (!s.slideshow || s.spotlight || s.spotlightQueue.length || s.selected || !s.wishes.size) return
+    const ordered = [...s.wishes.values()].sort((a, b) => a.seq - b.seq)
+    const at = ordered.findIndex((w) => w.seq > s.slideCursor)
+    let i = at === -1 ? 0 : at
+    if (ordered[i].id === s.lastFeatured && ordered.length > 1) i = (i + 1) % ordered.length
+    const next = ordered[i]
+    set({ spotlight: next.id, slideCursor: next.seq, lastFeatured: next.id })
+  },
 
   hydrate: (list) =>
     set((s) => {
@@ -85,7 +111,7 @@ export const useWishStore = create<WishState>((set, get) => ({
   nextSpotlight: () =>
     set((s) => {
       const [next, ...rest] = s.spotlightQueue
-      return { spotlight: next ?? null, spotlightQueue: rest }
+      return { spotlight: next ?? null, spotlightQueue: rest, lastFeatured: next ?? s.lastFeatured }
     }),
 
   select: (id) => set({ selected: id }),

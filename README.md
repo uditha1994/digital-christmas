@@ -21,7 +21,11 @@ npm run party        # build + start on http://0.0.0.0:3000
 2. Open **`http://localhost:3000/tree?qr=1`** on the big screen and press **F** for fullscreen.
 3. Guests scan the QR code in the corner (it uses the laptop's LAN address, e.g. `http://192.168.1.20:3000/control`). The terminal also prints these URLs.
 
-Big-screen controls: **F** / double-click → fullscreen · **Q** → show/hide join QR · drag → rotate · click a decoration → open its wish · **Esc** → close. The cursor and hints hide themselves when idle.
+Big-screen controls: **F** / double-click → fullscreen · **Q** → show/hide join QR · **S** → wishes slideshow · drag → rotate · click a decoration → open its wish · **Esc** → close. The cursor and hints hide themselves when idle.
+
+**Selfie camera:** on `localhost` or `https://` the control page shows a live camera preview with Capture / Flip. Guests on plain `http://` over the LAN get their phone's own camera app instead (browsers only allow the live preview on secure pages); both end in the same selfie.
+
+**Slideshow mode** (press **S**, click the corner button, or open `/tree?slideshow=1`): when no new wish is arriving, the tree replays saved wishes one by one, about 9 seconds each, turning to each decoration and showing its card. New wishes from guests always go first, and clicking a decoration pauses the show until its card is closed.
 
 Wishes are stored in `data/wishes.db` and selfies in `data/uploads/` — the tree reloads them on restart. Delete the `data/` folder to start a fresh party.
 
