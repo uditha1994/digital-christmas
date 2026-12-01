@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import QRCode from 'qrcode'
 import { fetchConfig } from '@/lib/api.ts'
 import { useWishStore } from '@/store/wishStore.ts'
+import { SlideshowBadge } from './Slideshow.tsx'
 
 const isLocal = (h: string) => h === 'localhost' || h === '127.0.0.1' || h === '[::1]'
 
@@ -34,13 +35,18 @@ function useQr(enabled: boolean) {
 /**
  * Nearly invisible chrome for the big screen:
  *  F / double-click → fullscreen · Q → join QR code · cursor & hints auto-hide.
- *  /tree?qr=1 shows the QR from the start.
+ *  S → wishes slideshow.
+ *  /tree?qr=1 shows the QR from the start, /tree?slideshow=1 starts the slideshow.
  */
 export function TreeHud() {
   const [showQr, setShowQr] = useState(() => new URLSearchParams(location.search).get('qr') === '1')
   const [active, setActive] = useState(false)
   const connection = useWishStore((s) => s.connection)
   const qr = useQr(showQr)
+
+  useEffect(() => {
+    if (new URLSearchParams(location.search).get('slideshow') === '1') useWishStore.getState().setSlideshow(true)
+  }, [])
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>
@@ -62,6 +68,10 @@ export function TreeHud() {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
       if (e.key === 'f' || e.key === 'F') toggleFs()
       if (e.key === 'q' || e.key === 'Q') setShowQr((v) => !v)
+      if (e.key === 's' || e.key === 'S') {
+        const store = useWishStore.getState()
+        store.setSlideshow(!store.slideshow)
+      }
       wake()
     }
     window.addEventListener('mousemove', wake)
@@ -78,6 +88,8 @@ export function TreeHud() {
 
   return (
     <>
+      <SlideshowBadge visible={active} />
+
       {/* join QR */}
       <AnimatePresence>
         {showQr && qr && (
@@ -124,7 +136,7 @@ export function TreeHud() {
             exit={{ opacity: 0 }}
             className="fixed bottom-[3vmin] left-1/2 z-10 -translate-x-1/2 rounded-full bg-black/40 px-4 py-2 text-[11px] tracking-wide text-mist/80 backdrop-blur max-sm:hidden"
           >
-            <kbd className="font-semibold text-snow">F</kbd> fullscreen · <kbd className="font-semibold text-snow">Q</kbd> join QR · drag to rotate · tap a
+            <kbd className="font-semibold text-snow">F</kbd> fullscreen · <kbd className="font-semibold text-snow">Q</kbd> join QR · <kbd className="font-semibold text-snow">S</kbd> slideshow · drag to rotate · tap a
             decoration to read its wish
           </motion.div>
         )}

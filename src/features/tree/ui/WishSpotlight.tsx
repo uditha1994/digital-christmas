@@ -8,6 +8,9 @@ import { WishCard } from './WishCard.tsx'
 const ENTER_MS = 900
 const FLIGHT_MS = 2600
 
+/** wishes whose guest has been told "it's on the tree" — slideshow replays don't re-announce */
+const announced = new Set<string>()
+
 /**
  * The 5-second "new wish" moment. The card glides in beside the tree while the
  * ornament flies up from the emitter, then the card collapses *into* the
@@ -17,13 +20,20 @@ export function WishSpotlight() {
   const id = useWishStore((s) => s.spotlight)
   const wish = useWishStore((s) => (s.spotlight ? s.wishes.get(s.spotlight) : undefined))
   const [collapse, setCollapse] = useState<{ x: number; y: number } | null>(null)
+  const [isNew, setIsNew] = useState(true)
   const card = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (!id) return
     setCollapse(null)
     const queueLength = useWishStore.getState().spotlightQueue.length
-    const landed = setTimeout(() => getSocket().emit('wish:landed', id), FLIGHT_MS)
+    const fresh = useWishStore.getState().fresh.has(id) && !announced.has(id)
+    setIsNew(fresh)
+    const landed = setTimeout(() => {
+      if (!fresh) return
+      announced.add(id)
+      getSocket().emit('wish:landed', id)
+    }, FLIGHT_MS)
     const done = setTimeout(() => {
       const rect = card.current?.getBoundingClientRect()
       const to = ornamentScreenPosition(id)
@@ -56,7 +66,7 @@ export function WishSpotlight() {
         }}
         style={{ transformOrigin: 'center' }}
       >
-        <WishCard ref={card} wish={wish} variant="spotlight" />
+        <WishCard ref={card} wish={wish} variant={isNew ? 'spotlight' : 'slide'} />
       </motion.div>
     </div>
   )

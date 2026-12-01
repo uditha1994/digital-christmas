@@ -7,6 +7,7 @@ import { SceneDirector } from './wishes/SceneDirector.tsx'
 import { WishSpotlight } from './ui/WishSpotlight.tsx'
 import { requestDetailClose, WishDetail } from './ui/WishDetail.tsx'
 import { TreeHud } from './ui/TreeHud.tsx'
+import { Slideshow } from './ui/Slideshow.tsx'
 import { useWishStore } from '@/store/wishStore.ts'
 import { ErrorBoundary } from '@/app/ErrorBoundary.tsx'
 
@@ -37,6 +38,7 @@ export default function TreePage() {
         </TreeScene>
       </ErrorBoundary>
       <WishSpotlight />
+      <Slideshow />
       <WishDetail />
       <TreeHud />
     </main>
