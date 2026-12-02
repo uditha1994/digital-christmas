@@ -11,6 +11,8 @@ interface WishState {
   /** queue of wish ids waiting for their 5-second spotlight */
   spotlightQueue: string[]
   spotlight: string | null
+  /** 'new' = a guest's wish arriving live, 'slide' = a slideshow replay */
+  spotlightMode: 'new' | 'slide'
   /** wish opened by clicking its decoration */
   selected: string | null
   connection: ConnectionState
@@ -43,6 +45,7 @@ export const useWishStore = create<WishState>((set, get) => ({
   fresh: new Set(),
   spotlightQueue: [],
   spotlight: null,
+  spotlightMode: 'new',
   selected: null,
   connection: 'connecting',
   lastSeq: 0,
@@ -60,7 +63,7 @@ export const useWishStore = create<WishState>((set, get) => ({
     let i = at === -1 ? 0 : at
     if (ordered[i].id === s.lastFeatured && ordered.length > 1) i = (i + 1) % ordered.length
     const next = ordered[i]
-    set({ spotlight: next.id, slideCursor: next.seq, lastFeatured: next.id })
+    set({ spotlight: next.id, spotlightMode: 'slide', slideCursor: next.seq, lastFeatured: next.id })
   },
 
   hydrate: (list) =>
@@ -111,7 +114,7 @@ export const useWishStore = create<WishState>((set, get) => ({
   nextSpotlight: () =>
     set((s) => {
       const [next, ...rest] = s.spotlightQueue
-      return { spotlight: next ?? null, spotlightQueue: rest, lastFeatured: next ?? s.lastFeatured }
+      return { spotlight: next ?? null, spotlightMode: 'new', spotlightQueue: rest, lastFeatured: next ?? s.lastFeatured }
     }),
 
   select: (id) => set({ selected: id }),

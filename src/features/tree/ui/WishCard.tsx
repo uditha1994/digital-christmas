@@ -22,7 +22,7 @@ function Sprig({ className = '' }: { className?: string }) {
 
 interface Props {
   wish: Wish
-  variant: 'spotlight' | 'slide' | 'detail'
+  variant: 'spotlight' | 'detail'
   onClose?: () => void
 }
 
@@ -57,7 +57,7 @@ export const WishCard = forwardRef<HTMLDivElement, Props>(function WishCard({ wi
         <div className="flex min-w-0 flex-1 flex-col justify-between py-1 pr-1 text-left sm:py-2">
           <div>
             <p className="pr-8 text-[9px] font-semibold uppercase tracking-[0.3em] text-mist sm:text-[11px] sm:tracking-[0.35em]">
-              {variant === 'spotlight' ? 'A new wish on the tree' : variant === 'slide' ? 'From the wish tree' : 'Christmas wish'}
+              {variant === 'spotlight' ? 'A new wish on the tree' : 'Christmas wish'}
             </p>
             <div className="hairline mt-3 w-24" />
           </div>
