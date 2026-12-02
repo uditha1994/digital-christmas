@@ -18,7 +18,10 @@ export function SceneDirector({ controls }: { controls: React.RefObject<OrbitCon
   const size = useThree((s) => s.size)
   const spotlight = useWishStore((s) => s.spotlight)
   const selected = useWishStore((s) => s.selected)
+  const slide = useWishStore((s) => s.spotlightMode === 'slide')
   const featured = selected ?? spotlight
+  // slideshow cards float in the corner: the tree keeps its full size and place
+  const makeRoom = !!selected || (!!spotlight && !slide)
 
   const tween = useRef<{ from: number; to: number; start: number } | null>(null)
   const shift = useRef(0)
@@ -63,7 +66,7 @@ export function SceneDirector({ controls }: { controls: React.RefObject<OrbitCon
 
     // slide the tree aside for the card: right on landscape, up on portrait
     const landscape = size.width >= size.height * 1.05
-    const want = featured ? 1 : 0
+    const want = makeRoom ? 1 : 0
     shift.current = THREE.MathUtils.damp(shift.current, want, 3.2, dt)
     const sx = landscape ? -size.width * 0.17 * shift.current : 0
     const sy = landscape ? 0 : size.height * 0.14 * shift.current
