@@ -4,6 +4,7 @@ import { getSocket } from '@/lib/socket.ts'
 import { spotlightDuration, useWishStore } from '@/store/wishStore.ts'
 import { ornamentRegistry, ornamentScreenPosition } from '../wishes/registry.ts'
 import { WishCard } from './WishCard.tsx'
+import { SlideHologram } from './SlideHologram.tsx'
 
 const ENTER_MS = 900
 const FLIGHT_MS = 2600
@@ -20,15 +21,14 @@ export function WishSpotlight() {
   const id = useWishStore((s) => s.spotlight)
   const wish = useWishStore((s) => (s.spotlight ? s.wishes.get(s.spotlight) : undefined))
   const [collapse, setCollapse] = useState<{ x: number; y: number } | null>(null)
-  const [isNew, setIsNew] = useState(true)
+  const slide = useWishStore((s) => s.spotlightMode === 'slide')
   const card = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    if (!id) return
+    if (!id || slide) return
     setCollapse(null)
     const queueLength = useWishStore.getState().spotlightQueue.length
     const fresh = useWishStore.getState().fresh.has(id) && !announced.has(id)
-    setIsNew(fresh)
     const landed = setTimeout(() => {
       if (!fresh) return
       announced.add(id)
@@ -44,9 +44,10 @@ export function WishSpotlight() {
       clearTimeout(landed)
       clearTimeout(done)
     }
-  }, [id])
+  }, [id, slide])
 
   if (!id || !wish) return null
+  if (slide) return <SlideHologram key={id} wish={wish} />
 
   return (
     <div className="pointer-events-none fixed inset-0 z-20 flex items-end justify-center p-[4vmin] landscape:items-center landscape:justify-start landscape:pl-[5vw]">
@@ -66,7 +67,7 @@ export function WishSpotlight() {
         }}
         style={{ transformOrigin: 'center' }}
       >
-        <WishCard ref={card} wish={wish} variant={isNew ? 'spotlight' : 'slide'} />
+        <WishCard ref={card} wish={wish} variant="spotlight" />
       </motion.div>
     </div>
   )

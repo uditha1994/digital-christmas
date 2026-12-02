@@ -112,6 +112,13 @@
   from { stroke-dashoffset: 0; }
   to { stroke-dashoffset: -1; }
 }
+@keyframes beam-flow {
+  to { stroke-dashoffset: -48; }
+}
+@keyframes holo-sweep {
+  0% { transform: translateY(-110%); }
+  100% { transform: translateY(420%); }
+}
 @keyframes shine {
   0%, 100% { background-position: 120% 0; }
   50% { background-position: -20% 0; }
