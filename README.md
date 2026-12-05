@@ -25,7 +25,7 @@ Big-screen controls: **F** / double-click → fullscreen · **Q** → show/hide 
 
 **Selfie camera:** on `localhost` or `https://` the control page shows a live camera preview with Capture / Flip. Guests on plain `http://` over the LAN get their phone's own camera app instead (browsers only allow the live preview on secure pages); both end in the same selfie.
 
-**Slideshow mode** (press **S**, click the corner button, or open `/tree?slideshow=1`): when no new wish is arriving, the tree replays saved wishes one by one. A beam of light rises from each decoration to the top-right corner, the wish opens there as a hologram card for 5 seconds, then folds back down the beam into its decoration. The tree keeps its full size and place. New wishes from guests always go first, and clicking a decoration pauses the show until its card is closed.
+**Slideshow mode** (press **S**, click the corner button, or open `/tree?slideshow=1`): when no new wish is arriving, the tree replays saved wishes one by one. A beam of light rises from each decoration to the top-right corner, the wish opens there as a hologram card for 5 seconds, then folds back down the beam into its decoration. The tree keeps its full size and moves slightly left to balance the card, an "Up next" garland of the next guests' selfies hangs in the bottom-right corner, and the join QR moves to the bottom-left. New wishes from guests always go first, and clicking a decoration pauses the show until its card is closed.
 
 Wishes are stored in `data/wishes.db` and selfies in `data/uploads/` — the tree reloads them on restart. Delete the `data/` folder to start a fresh party.
 

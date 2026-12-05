@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useWishStore } from '@/store/wishStore.ts'
+import { SlideshowGarland } from './SlideshowGarland.tsx'
 
 /** pause between slides, so the camera settles and the tree gets a moment of its own */
 const GAP_MS = 1400
@@ -22,7 +23,23 @@ export function Slideshow() {
     return () => clearTimeout(t)
   }, [on, idle, count])
 
-  return null
+  return (
+    <>
+      {/* a soft shadow behind the right-hand column so the card and garland read clearly */}
+      <AnimatePresence>
+        {on && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 1.2 }}
+            className="pointer-events-none fixed inset-0 z-[5] bg-[radial-gradient(55%_90%_at_100%_40%,rgb(0_0_0/0.5),transparent_70%)] max-sm:hidden"
+          />
+        )}
+      </AnimatePresence>
+      <SlideshowGarland />
+    </>
+  )
 }
 
 /** Small corner indicator / toggle. Visible while the show runs or while the mouse moves. */
