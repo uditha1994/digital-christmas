@@ -46,7 +46,7 @@ export function SlideshowGarland() {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 24 }}
           transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
-          className="pointer-events-none fixed right-[4vmin] bottom-[4vmin] z-10 w-[clamp(19rem,31vw,38rem)]"
+          className="pointer-events-none fixed right-[4vmin] bottom-[4vmin] z-10 w-[clamp(16rem,24vw,30rem)]"
           aria-hidden
         >
           <div className="flex items-baseline justify-between gap-4 px-1">

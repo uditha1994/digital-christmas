@@ -6,6 +6,8 @@ import { useWishStore } from '@/store/wishStore.ts'
 import { wishSlot } from '../scene/treeShape.ts'
 import { setSceneBridge } from './registry.ts'
 
+const ROTATE_SPEED = 0.45
+
 /**
  * Cinematography for wish moments:
  *  - orbits the camera so the featured ornament faces the audience
@@ -27,6 +29,7 @@ export function SceneDirector({ controls }: { controls: React.RefObject<OrbitCon
   const tween = useRef<{ from: number; to: number; start: number } | null>(null)
   const shift = useRef({ x: 0, y: 0 })
   const resumeAt = useRef(0)
+  const spin = useRef(ROTATE_SPEED)
 
   useEffect(() => setSceneBridge(camera, gl.domElement), [camera, gl])
 
@@ -61,9 +64,15 @@ export function SceneDirector({ controls }: { controls: React.RefObject<OrbitCon
       if (k >= 1) tween.current = null
     }
 
-    // auto-rotate only when nothing is featured (with a short calm-down)
-    if (featured) resumeAt.current = now + 2500
-    c.autoRotate = !featured && now > resumeAt.current
+    // auto-rotation: paused for new-wish and clicked cards (with a short calm-down),
+    // but slideshow slides keep the tree turning once the camera has found the decoration.
+    // Speed eases in/out so rotation never starts or stops with a jolt.
+    const slideOnly = !!spotlight && slide && !selected
+    if (featured && !slideOnly) resumeAt.current = now + 2500
+    const wantSpin = !tween.current && (slideOnly || (!featured && now > resumeAt.current))
+    spin.current = tween.current ? 0 : THREE.MathUtils.damp(spin.current, wantSpin ? ROTATE_SPEED : 0, 1.6, dt)
+    c.autoRotate = spin.current > 0.002
+    c.autoRotateSpeed = spin.current
 
     // where the tree should sit, as a fraction of the screen:
     //  - a wish card (new / clicked): tree moves right (landscape) or up (portrait)
