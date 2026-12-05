@@ -112,6 +112,10 @@
   from { stroke-dashoffset: 0; }
   to { stroke-dashoffset: -1; }
 }
+@keyframes swing {
+  0%, 100% { transform: rotate(-4deg); }
+  50% { transform: rotate(4deg); }
+}
 @keyframes beam-flow {
   to { stroke-dashoffset: -48; }
 }
