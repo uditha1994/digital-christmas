@@ -3,6 +3,7 @@ import { motion, type Variants } from 'motion/react'
 import { DECORATION_LABELS, SPOTLIGHT_MS } from '@shared/constants.ts'
 import type { Wish } from '@shared/types.ts'
 import { useWishStore } from '@/store/wishStore.ts'
+import { useNarrow } from '@/hooks/useMediaQuery.ts'
 import { ornamentRegistry, ornamentScreenPosition } from '../wishes/registry.ts'
 
 /**
@@ -22,19 +23,6 @@ const CUT = 22 // chamfer size (px)
 
 const ease = (k: number) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2)
 const time = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
-
-/** phone-width screens stack the card across the top instead of the corner */
-function useNarrow() {
-  const query = '(max-width: 639px)'
-  const [portrait, setPortrait] = useState(() => window.matchMedia(query).matches)
-  useEffect(() => {
-    const mq = window.matchMedia(query)
-    const on = () => setPortrait(mq.matches)
-    mq.addEventListener('change', on)
-    return () => mq.removeEventListener('change', on)
-  }, [])
-  return portrait
-}
 
 const content: Variants = {
   out: { transition: { staggerChildren: 0.02, staggerDirection: -1 } },
