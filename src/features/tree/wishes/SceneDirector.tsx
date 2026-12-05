@@ -19,12 +19,13 @@ export function SceneDirector({ controls }: { controls: React.RefObject<OrbitCon
   const spotlight = useWishStore((s) => s.spotlight)
   const selected = useWishStore((s) => s.selected)
   const slide = useWishStore((s) => s.spotlightMode === 'slide')
+  const slideshow = useWishStore((s) => s.slideshow)
   const featured = selected ?? spotlight
-  // slideshow cards float in the corner: the tree keeps its full size and place
+  // new-wish and detail cards push the tree aside; slideshow cards sit top-right
   const makeRoom = !!selected || (!!spotlight && !slide)
 
   const tween = useRef<{ from: number; to: number; start: number } | null>(null)
-  const shift = useRef(0)
+  const shift = useRef({ x: 0, y: 0 })
   const resumeAt = useRef(0)
 
   useEffect(() => setSceneBridge(camera, gl.domElement), [camera, gl])
@@ -64,13 +65,25 @@ export function SceneDirector({ controls }: { controls: React.RefObject<OrbitCon
     if (featured) resumeAt.current = now + 2500
     c.autoRotate = !featured && now > resumeAt.current
 
-    // slide the tree aside for the card: right on landscape, up on portrait
+    // where the tree should sit, as a fraction of the screen:
+    //  - a wish card (new / clicked): tree moves right (landscape) or up (portrait)
+    //  - slideshow: tree moves a little left to balance the top-right card;
+    //    on phone widths it drops a little instead, under the card
     const landscape = size.width >= size.height * 1.05
-    const want = makeRoom ? 1 : 0
-    shift.current = THREE.MathUtils.damp(shift.current, want, 3.2, dt)
-    const sx = landscape ? -size.width * 0.17 * shift.current : 0
-    const sy = landscape ? 0 : size.height * 0.14 * shift.current
-    if (Math.abs(shift.current) > 1e-4) {
+    let tx = 0
+    let ty = 0
+    if (makeRoom) {
+      if (landscape) tx = -0.17
+      else ty = 0.14
+    } else if (slideshow) {
+      if (size.width < 640) ty = -0.07
+      else tx = landscape ? 0.12 : 0.07
+    }
+    shift.current.x = THREE.MathUtils.damp(shift.current.x, tx, 2.4, dt)
+    shift.current.y = THREE.MathUtils.damp(shift.current.y, ty, 2.4, dt)
+    const sx = size.width * shift.current.x
+    const sy = size.height * shift.current.y
+    if (Math.abs(sx) + Math.abs(sy) > 0.05) {
       camera.setViewOffset(size.width, size.height, sx, sy, size.width, size.height)
     } else if (camera.view?.enabled) {
       camera.clearViewOffset()
