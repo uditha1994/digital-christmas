@@ -63,6 +63,10 @@ export function emitWishRemoved(id: string) {
   io?.emit('wish:removed', { id })
 }
 
+export function emitWishSparkle(id: string) {
+  io?.to(DISPLAYS).emit('wish:sparkle', { id })
+}
+
 export function emitWishUpdated(wish: Wish) {
   io?.emit('wish:updated', wish)
 }

@@ -76,15 +76,23 @@ export default function ControlPage() {
                 selfie={selfie}
                 message={state.message}
                 name={state.name}
+                decoration={state.decoration}
                 error={state.error}
                 onMessage={(v) => dispatch({ type: 'message', value: v })}
                 onName={(v) => dispatch({ type: 'name', value: v })}
+                onDecoration={(v) => dispatch({ type: 'decoration', value: v })}
                 onSubmit={submit}
               />
             )}
             {step === 'sending' && selfie && <SendingStep previewUrl={selfie.previewUrl} progress={state.progress} />}
             {step === 'success' && selfie && state.wish && (
-              <SuccessStep wish={state.wish} previewUrl={selfie.previewUrl} landed={landed} onAnother={() => dispatch({ type: 'reset' })} />
+              <SuccessStep
+                wish={state.wish}
+                clientId={state.clientId}
+                previewUrl={selfie.previewUrl}
+                landed={landed}
+                onAnother={() => dispatch({ type: 'reset' })}
+              />
             )}
           </motion.section>
         </AnimatePresence>

@@ -24,6 +24,11 @@ interface WishState {
   /** last wish featured by the spotlight (new or slide), so the show doesn't repeat it straight away */
   lastFeatured: string | null
 
+  /** decorations a guest asked to sparkle from their phone */
+  sparkles: { id: string; key: number }[]
+  sparkle: (id: string) => void
+  clearSparkle: (key: number) => void
+
   setSlideshow: (on: boolean) => void
   /** feature the next saved wish (only when nothing else is on screen) */
   nextSlide: () => void
@@ -52,6 +57,11 @@ export const useWishStore = create<WishState>((set, get) => ({
   slideshow: false,
   slideCursor: 0,
   lastFeatured: null,
+
+  sparkles: [],
+  sparkle: (id) =>
+    set((s) => (s.wishes.has(id) ? { sparkles: [...s.sparkles.slice(-5), { id, key: performance.now() + Math.random() }] } : {})),
+  clearSparkle: (key) => set((s) => ({ sparkles: s.sparkles.filter((x) => x.key !== key) })),
 
   setSlideshow: (slideshow) => set({ slideshow }),
 

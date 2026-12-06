@@ -42,6 +42,7 @@ export function useWishSync() {
     socket.on('disconnect', onDisconnect)
     socket.on('wish:created', (w) => store().receive(w))
     socket.on('wish:updated', (w) => store().update(w))
+    socket.on('wish:sparkle', ({ id }) => store().sparkle(id))
     socket.on('wish:removed', ({ id }) => store().remove(id))
     if (socket.connected) onConnect()
 
@@ -51,6 +52,7 @@ export function useWishSync() {
       socket.off('disconnect', onDisconnect)
       socket.off('wish:created')
       socket.off('wish:updated')
+      socket.off('wish:sparkle')
       socket.off('wish:removed')
     }
   }, [])

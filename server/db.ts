@@ -91,6 +91,8 @@ export interface NewWish {
   message: string
   photoPath: string
   thumbPath: string
+  /** the guest's own pick; null = balanced automatic choice */
+  decoration?: DecorationKind | null
 }
 
 /**
@@ -106,7 +108,7 @@ export function createWish(input: NewWish): { wish: Wish; duplicate: boolean } {
       return { wish: existing, duplicate: true }
     }
     const { slot } = q.nextSlot.get() as { slot: number }
-    const decoration = chooseDecoration()
+    const decoration = input.decoration ?? chooseDecoration()
     q.insert.run(input.id, input.clientId, input.name, input.message, input.photoPath, input.thumbPath, decoration, slot)
     db.exec('COMMIT')
     return { wish: toWish(q.byId.get(input.id) as unknown as Row), duplicate: false }
@@ -114,6 +116,12 @@ export function createWish(input: NewWish): { wish: Wish; duplicate: boolean } {
     db.exec('ROLLBACK')
     throw err
   }
+}
+
+/** True when this wish exists, is live, and was submitted by this clientId. */
+export function isOwner(id: string, clientId: string): boolean {
+  const row = q.byId.get(id) as (Row & { client_id: string; deleted_at: string | null }) | undefined
+  return !!row && !row.deleted_at && row.client_id === clientId
 }
 
 export function removeWish(id: string): boolean {

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import type { ProcessedSelfie } from '@/lib/image.ts'
 import { Button } from '../components/Button.tsx'
@@ -19,7 +19,20 @@ export function SelfieStep({ selfie, processing, error, onFile, onRemove, onNext
   const galleryInput = useRef<HTMLInputElement>(null)
   const camera = useLiveCamera()
   const [flash, setFlash] = useState(0)
+  const [timer, setTimer] = useState(false)
+  const [count, setCount] = useState<number | null>(null)
+  const countdown = useRef<ReturnType<typeof setInterval> | null>(null)
   const live = !!camera.stream
+
+  const stopCountdown = () => {
+    if (countdown.current) clearInterval(countdown.current)
+    countdown.current = null
+    setCount(null)
+  }
+  useEffect(() => stopCountdown, [])
+  useEffect(() => {
+    if (!live) stopCountdown()
+  }, [live])
 
   const handle = (e: React.ChangeEvent<HTMLInputElement>) => {
     camera.stop()
@@ -34,11 +47,30 @@ export function SelfieStep({ selfie, processing, error, onFile, onRemove, onNext
     else cameraInput.current?.click()
   }
 
-  const shoot = async () => {
+  const snap = async () => {
     setFlash((n) => n + 1)
     navigator.vibrate?.(15)
     const file = await camera.capture()
     if (file) onFile(file)
+  }
+
+  // optional 3-second self-timer, so guests can hold the phone out or pose with friends
+  const shoot = () => {
+    if (count !== null) return
+    if (!timer) return void snap()
+    let n = 3
+    setCount(n)
+    navigator.vibrate?.(10)
+    countdown.current = setInterval(() => {
+      n -= 1
+      if (n > 0) {
+        setCount(n)
+        navigator.vibrate?.(10)
+        return
+      }
+      stopCountdown()
+      void snap()
+    }, 1000)
   }
 
   const shownError = camera.error ?? error
@@ -69,6 +101,38 @@ export function SelfieStep({ selfie, processing, error, onFile, onRemove, onNext
                   />
                   {/* face guide */}
                   <div className="pointer-events-none absolute inset-[14%_18%_26%] rounded-[50%] border border-dashed border-gold/40" />
+                  {/* self-timer toggle */}
+                  <button
+                    type="button"
+                    onClick={() => setTimer((v) => !v)}
+                    disabled={count !== null}
+                    aria-pressed={timer}
+                    className={`absolute top-3 right-3 flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold backdrop-blur transition ${
+                      timer ? 'bg-gold text-void' : 'bg-black/45 text-snow/85'
+                    }`}
+                  >
+                    <svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+                      <circle cx="12" cy="13" r="8" />
+                      <path d="M12 9v4l2.5 2M9.5 2.5h5" />
+                    </svg>
+                    3s
+                  </button>
+                  {/* countdown */}
+                  <AnimatePresence>
+                    {count !== null && (
+                      <motion.span
+                        key={count}
+                        initial={{ opacity: 0, scale: 1.8 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0, scale: 0.6 }}
+                        transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+                        className="gold-text pointer-events-none absolute inset-0 grid place-items-center font-display text-[7rem] leading-none drop-shadow-[0_4px_30px_rgb(0_0_0/0.6)]"
+                        aria-live="assertive"
+                      >
+                        {count}
+                      </motion.span>
+                    )}
+                  </AnimatePresence>
                 </motion.div>
               ) : selfie ? (
                 <motion.div
@@ -142,8 +206,8 @@ export function SelfieStep({ selfie, processing, error, onFile, onRemove, onNext
       <div className="mx-auto mt-6 w-full max-w-sm space-y-3">
         {live ? (
           <>
-            <Button onClick={shoot} icon={<CameraIcon width={20} height={20} />}>
-              Capture
+            <Button onClick={shoot} disabled={count !== null} icon={<CameraIcon width={20} height={20} />}>
+              {count !== null ? 'Smile!' : timer ? 'Capture in 3s' : 'Capture'}
             </Button>
             <div className={`grid gap-3 ${camera.canFlip ? 'grid-cols-2' : 'grid-cols-1'}`}>
               {camera.canFlip && (
@@ -151,7 +215,13 @@ export function SelfieStep({ selfie, processing, error, onFile, onRemove, onNext
                   Flip
                 </Button>
               )}
-              <Button variant="glass" onClick={camera.stop}>
+              <Button
+                variant="glass"
+                onClick={() => {
+                  stopCountdown()
+                  camera.stop()
+                }}
+              >
                 Cancel
               </Button>
             </div>

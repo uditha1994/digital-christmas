@@ -4,8 +4,8 @@ import multer from 'multer'
 import type { AppConfig, CreateWishResponse } from '../shared/types.ts'
 import { requireAdmin } from './admin.ts'
 import { config, lanAddresses } from './config.ts'
-import { createWish, findByClientId, listWishes, removeWish, updateWish } from './db.ts'
-import { emitWishCreated, emitWishRemoved, emitWishUpdated } from './realtime.ts'
+import { createWish, findByClientId, isOwner, listWishes, removeWish, updateWish } from './db.ts'
+import { emitWishCreated, emitWishRemoved, emitWishSparkle, emitWishUpdated } from './realtime.ts'
 import { createRateLimiter } from './rateLimit.ts'
 import { discardImages, persistImages, UploadError, wishUpload } from './uploads.ts'
 import { isUuid, validateWishEdit, validateWishFields } from './validation.ts'
@@ -45,7 +45,15 @@ api.post('/wishes', wishUpload, async (req, res, next) => {
 
     let result: CreateWishResponse
     try {
-      result = createWish({ id: randomUUID(), clientId: fields.clientId, name: fields.name, message: fields.message, photoPath, thumbPath })
+      result = createWish({
+        id: randomUUID(),
+        clientId: fields.clientId,
+        name: fields.name,
+        message: fields.message,
+        photoPath,
+        thumbPath,
+        decoration: fields.decoration,
+      })
     } catch (err) {
       await discardImages(photoPath, thumbPath)
       throw err
@@ -59,6 +67,22 @@ api.post('/wishes', wishUpload, async (req, res, next) => {
   } catch (err) {
     next(err)
   }
+})
+
+// a guest makes their own decoration sparkle on the big screen (owner only, gently rate-limited)
+const SPARKLE_COOLDOWN_MS = 8000
+const lastSparkle = new Map<string, number>()
+api.post('/wishes/:id/sparkle', express.json({ limit: '1kb' }), (req, res) => {
+  const id = String(req.params.id)
+  const clientId = (req.body as { clientId?: unknown } | undefined)?.clientId
+  if (!isUuid(id) || !isUuid(clientId) || !isOwner(id, clientId)) return void res.status(404).json({ error: 'Not found' })
+  const now = Date.now()
+  const wait = (lastSparkle.get(id) ?? 0) + SPARKLE_COOLDOWN_MS - now
+  if (wait > 0) return void res.status(429).json({ error: 'Your decoration is still sparkling!', retryAfterMs: wait })
+  lastSparkle.set(id, now)
+  if (lastSparkle.size > 2000) lastSparkle.delete(lastSparkle.keys().next().value!)
+  emitWishSparkle(id)
+  res.json({ ok: true, cooldownMs: SPARKLE_COOLDOWN_MS })
 })
 
 // ── admin (x-admin-key header) ───────────────────────────────────────────────
