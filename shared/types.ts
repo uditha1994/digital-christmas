@@ -31,6 +31,8 @@ export interface ServerToClientEvents {
   /** An admin edited the wish's text or decoration. */
   'wish:updated': (wish: Wish) => void
   'wish:removed': (payload: { id: string }) => void
+  /** The guest asked their decoration to sparkle on the big screen. */
+  'wish:sparkle': (payload: { id: string }) => void
   /** Sent to the guest who made a wish once a tree display has shown it. */
   'wish:landed': (payload: { id: string }) => void
   'presence': (payload: { displays: number }) => void

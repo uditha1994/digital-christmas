@@ -27,6 +27,15 @@ Big-screen controls: **F** / double-click → fullscreen · **Q** → show/hide 
 
 **Slideshow mode** (press **S**, click the corner button, or open `/tree?slideshow=1`): when no new wish is arriving, the tree replays saved wishes one by one. A twisting gold-and-mint helix of light rises from each decoration (which gets a lock-on ring) to the top-right corner, the wish opens there as a hologram card for 5 seconds, then folds back down the beam into its decoration. The tree keeps turning throughout, keeps its full size and moves slightly left to balance the card, an "Up next" garland of the next guests' selfies hangs in the bottom-right corner, and the join QR moves to the bottom-left. New wishes from guests always go first, and clicking a decoration pauses the show until its card is closed.
 
+**Guest panel extras** (`/control`):
+
+- **3-second self-timer** — tap the ⏱ chip on the live camera, then *Capture in 3s*; a big 3-2-1 counts down (with a buzz on phones that support it).
+- **Pick your decoration** — Bauble, Gift, Star, Snowflake, Bell or Aurora, or *Surprise me* to let the tree choose (the default, which keeps the tree balanced).
+- **Quick emoji** — one tap inserts 🎄 ✨ ❤️ 🎁 … at the cursor.
+- **Draft safety** — the wish text is kept in the tab's session storage, so an accidental reload doesn't lose it. It's cleared once the wish is sent.
+- **Make my decoration sparkle** — after the wish lands, the guest can make their own decoration flash on the big screen with a burst of sparks and a "✨ *Name* says hi!" tag (once every 8 seconds, and only from the phone that sent the wish).
+- **Save my wish card** — a 1080×1350 keepsake image (selfie medallion, wish, name, decoration) made on the phone; opens the share sheet where supported, otherwise downloads.
+
 Wishes are stored in `data/wishes.db` and selfies in `data/uploads/` — the tree reloads them on restart. Delete the `data/` folder to start a fresh party.
 
 ### Admin page
@@ -62,10 +71,11 @@ Phones on the same network can open `http://<your-LAN-IP>:5173/control` during d
 shared/            Wish types, socket event contracts, limits — used by both sides
 server/            Express 5 + Socket.IO + node:sqlite
   db.ts            schema, atomic slot + balanced decoration assignment, idempotency
-  routes.ts        GET/POST /api/wishes, GET /api/config, PATCH/DELETE (admin)
+  routes.ts        GET/POST /api/wishes, GET /api/config, POST /api/wishes/:id/sparkle
+                   (owner's clientId, 8 s cooldown), PATCH/DELETE (admin)
   admin.ts         admin key (env or generated), constant-time check
   uploads.ts       multer (memory) → magic-byte check → content-addressed files
-  realtime.ts      wish:created/updated/removed, display presence, per-wish "landed" acks
+  realtime.ts      wish:created/updated/removed/sparkle, display presence, per-wish "landed" acks
 src/
   features/tree/
     scene/         Canvas, camera rig, lighting, bloom, quality tiers
@@ -74,10 +84,11 @@ src/
     decorations/   shared geometries/materials + Decoration models with idle animations
     wishes/        WishOrnament (flight, medallion, interaction), SceneDirector (camera
                    choreography + view offset), registry (3D ↔ HTML bridge)
-    ui/            WishCard, WishSpotlight (5 s moment), WishDetail (click to view), TreeHud
+    ui/            WishCard, WishSpotlight (5 s moment), WishDetail (click to view), TreeHud,
+                   Slideshow, SparkleBursts (guest "says hi" bursts)
   features/control/  mobile flow: steps, composer state machine, landed listener
   features/admin/    /admin: key gate, live wish list, edit + delete
-  lib/             image processing, API client with retries, socket, uuid
+  lib/             image processing, API client with retries, socket, uuid, wishCard (keepsake PNG)
   store/           zustand wish store (spotlight queue, selection, connection)
 ```
 
@@ -85,7 +96,7 @@ src/
 
 1. The phone validates, orients, resizes (1080 px) and compresses the selfie (WebP → JPEG fallback) and makes a 256 px face-biased thumbnail.
 2. `POST /api/wishes` with a client-generated idempotency key; retries with backoff reuse the key, so flaky Wi-Fi can't create duplicates.
-3. The server verifies image bytes, sanitises text, and in one transaction assigns a **unique slot** and the **least-used decoration kind** (balanced tree), with a server timestamp and UUID.
+3. The server verifies image bytes, sanitises text, and in one transaction assigns a **unique slot** and the guest's chosen decoration, or the **least-used decoration kind** for *Surprise me* (balanced tree), with a server timestamp and UUID.
 4. `wish:created` is broadcast; every tree display queues it for its spotlight. After a reconnect, displays fetch `?since=<lastSeq>` so nothing is missed.
 5. The ornament spirals up from the emitter to its slot, the card collapses into it, and the display emits `wish:landed` → the guest's phone shows "Glowing on the tree right now".
 

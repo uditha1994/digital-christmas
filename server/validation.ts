@@ -24,11 +24,16 @@ function validateText(body: Record<string, unknown>): Invalid | { message: strin
 
 export function validateWishFields(
   body: Record<string, unknown>,
-): Invalid | { clientId: string; message: string; name: string | null } {
+): Invalid | { clientId: string; message: string; name: string | null; decoration: DecorationKind | null } {
   const clientId = typeof body.clientId === 'string' ? body.clientId : ''
   if (!UUID.test(clientId)) return { error: 'Invalid submission id.' }
   const text = validateText(body)
-  return 'error' in text ? text : { clientId, ...text }
+  if ('error' in text) return text
+  // optional: the guest picked a decoration ("" / missing = surprise me)
+  const wanted = body.decoration
+  if (wanted !== undefined && wanted !== '' && !DECORATION_KINDS.includes(wanted as DecorationKind)) return { error: 'Unknown decoration.' }
+  const decoration = wanted ? (wanted as DecorationKind) : null
+  return { clientId, ...text, decoration }
 }
 
 export function validateWishEdit(

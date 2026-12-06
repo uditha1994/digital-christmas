@@ -1,10 +1,22 @@
 import { useEffect, useRef } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { NAME_MAX_LENGTH, WISH_MAX_LENGTH } from '@shared/constants.ts'
+import { DECORATION_KINDS, DECORATION_LABELS, NAME_MAX_LENGTH, WISH_MAX_LENGTH, type DecorationKind } from '@shared/constants.ts'
 import type { ProcessedSelfie } from '@/lib/image.ts'
 import { Button } from '../components/Button.tsx'
 import { CharRing } from '../components/CharRing.tsx'
 import { SparkleIcon } from '../components/Icons.tsx'
+import { DecorationIcon } from '../components/DecorationIcon.tsx'
+
+const EMOJI = ['🎄', '✨', '❤️', '🎁', '⭐', '❄️', '🥂', '🙏', '😊', '🎅']
+// short names for the picker tiles (full names stay on the tree and success screen)
+const SHORT: Record<DecorationKind, string> = {
+  ball: 'Bauble',
+  gift: 'Gift',
+  star: 'Star',
+  snowflake: 'Snowflake',
+  bell: 'Bell',
+  ornament: 'Aurora',
+}
 
 const SUGGESTIONS = [
   'Peace, love and joy for everyone ✨',
@@ -18,15 +30,33 @@ interface Props {
   selfie: ProcessedSelfie
   message: string
   name: string
+  decoration: DecorationKind | null
   error: string | null
   onMessage: (v: string) => void
   onName: (v: string) => void
+  onDecoration: (v: DecorationKind | null) => void
   onSubmit: () => void
 }
 
-export function WishStep({ selfie, message, name, error, onMessage, onName, onSubmit }: Props) {
+export function WishStep({ selfie, message, name, decoration, error, onMessage, onName, onDecoration, onSubmit }: Props) {
   const area = useRef<HTMLTextAreaElement>(null)
   const canSend = message.trim().length > 0
+
+  // insert an emoji at the cursor (never past the limit), keeping the keyboard where it was
+  const addEmoji = (e: string) => {
+    const el = area.current
+    const start = el?.selectionStart ?? message.length
+    const end = el?.selectionEnd ?? message.length
+    const next = message.slice(0, start) + e + message.slice(end)
+    if (next.length > WISH_MAX_LENGTH) return
+    onMessage(next)
+    navigator.vibrate?.(8)
+    requestAnimationFrame(() => {
+      if (!el) return
+      el.focus({ preventScroll: true })
+      el.setSelectionRange(start + e.length, start + e.length)
+    })
+  }
 
   // auto-grow textarea
   useEffect(() => {
@@ -71,8 +101,21 @@ export function WishStep({ selfie, message, name, error, onMessage, onName, onSu
           className="block w-full resize-none bg-transparent font-display text-[1.6rem] leading-snug text-snow placeholder:text-mist/40 focus:outline-none"
           autoFocus
         />
-        <div className="mt-3 flex items-center justify-between border-t border-white/5 pt-3">
-          <span className="text-[11px] uppercase tracking-[0.25em] text-mist/60">Christmas wish</span>
+        <div className="mt-3 flex items-center justify-between gap-3 border-t border-white/5 pt-3">
+          <div className="-my-1 flex min-w-0 gap-0.5 overflow-x-auto [scrollbar-width:none]" role="group" aria-label="Add an emoji">
+            {EMOJI.map((e) => (
+              <button
+                key={e}
+                type="button"
+                onPointerDown={(ev) => ev.preventDefault()}
+                onClick={() => addEmoji(e)}
+                className="grid size-9 shrink-0 place-items-center rounded-full text-[19px] transition hover:bg-white/5 active:scale-90"
+                aria-label={`Add ${e}`}
+              >
+                {e}
+              </button>
+            ))}
+          </div>
           <CharRing used={message.length} max={WISH_MAX_LENGTH} />
         </div>
       </div>
@@ -114,6 +157,43 @@ export function WishStep({ selfie, message, name, error, onMessage, onName, onSu
           placeholder="e.g. Santa’s favourite"
           className="glass h-14 w-full rounded-2xl px-5 text-base text-snow placeholder:text-mist/40 focus:border-gold/50 focus:outline-none"
         />
+      </div>
+
+      {/* decoration picker */}
+      <div className="mt-6">
+        <div className="mb-2 flex items-baseline justify-between text-[11px] uppercase tracking-[0.25em] text-mist/70">
+          <span id="deco-label">Your decoration</span>
+          <span className="text-xs normal-case tracking-normal text-champagne/85">{decoration ? DECORATION_LABELS[decoration] : 'Surprise me ✦'}</span>
+        </div>
+        <div role="radiogroup" aria-labelledby="deco-label" className="-mx-6 flex gap-2 overflow-x-auto px-6 pb-1 [scrollbar-width:none]">
+          {([null, ...DECORATION_KINDS] as (DecorationKind | null)[]).map((kind) => {
+            const active = decoration === kind
+            return (
+              <button
+                key={kind ?? 'surprise'}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                onClick={(e) => {
+                  onDecoration(kind)
+                  navigator.vibrate?.(8)
+                  e.currentTarget.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' })
+                }}
+                className={`relative flex w-[4.6rem] shrink-0 flex-col items-center gap-1.5 rounded-2xl border px-1 pt-3 pb-2.5 text-[11px] transition ${
+                  active
+                    ? 'border-gold/60 bg-gold/10 text-champagne shadow-[0_0_24px_-6px_rgb(233_194_122/0.6)]'
+                    : 'border-white/8 bg-white/[0.03] text-mist hover:text-snow'
+                }`}
+              >
+                {active && (
+                  <motion.span layoutId="deco-glow" className="absolute inset-0 rounded-2xl ring-1 ring-gold/50" transition={{ type: 'spring', stiffness: 380, damping: 30 }} />
+                )}
+                <DecorationIcon kind={kind ?? 'surprise'} className={`size-7 ${active ? 'text-gold' : ''}`} />
+                {kind ? SHORT[kind] : 'Surprise'}
+              </button>
+            )
+          })}
+        </div>
       </div>
 
       <AnimatePresence>
