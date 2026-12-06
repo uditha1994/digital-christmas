@@ -8,6 +8,7 @@ import { WishSpotlight } from './ui/WishSpotlight.tsx'
 import { requestDetailClose, WishDetail } from './ui/WishDetail.tsx'
 import { TreeHud } from './ui/TreeHud.tsx'
 import { Slideshow } from './ui/Slideshow.tsx'
+import { SparkleBursts } from './ui/SparkleBursts.tsx'
 import { useWishStore } from '@/store/wishStore.ts'
 import { ErrorBoundary } from '@/app/ErrorBoundary.tsx'
 
@@ -39,6 +40,7 @@ export default function TreePage() {
       </ErrorBoundary>
       <WishSpotlight />
       <Slideshow />
+      <SparkleBursts />
       <WishDetail />
       <TreeHud />
     </main>

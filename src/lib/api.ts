@@ -1,3 +1,4 @@
+import type { DecorationKind } from '@shared/constants.ts'
 import type { AppConfig, CreateWishResponse, Wish } from '@shared/types.ts'
 
 export class ApiError extends Error {
@@ -16,6 +17,8 @@ export interface WishSubmission {
   name: string
   photo: Blob
   thumb: Blob
+  /** the guest's pick; omitted = surprise me (server balances the mix) */
+  decoration?: DecorationKind | null
 }
 
 function extOf(blob: Blob) {
@@ -28,6 +31,7 @@ function postOnce(input: WishSubmission, onProgress?: (p: number) => void): Prom
     form.append('clientId', input.clientId)
     form.append('message', input.message)
     form.append('name', input.name)
+    if (input.decoration) form.append('decoration', input.decoration)
     form.append('photo', input.photo, `photo.${extOf(input.photo)}`)
     form.append('thumb', input.thumb, `thumb.${extOf(input.thumb)}`)
 
@@ -77,6 +81,24 @@ export async function fetchWishes(since = 0): Promise<Wish[]> {
   if (!res.ok) throw new ApiError('Could not load wishes', res.status, true)
   const body = (await res.json()) as { wishes: Wish[] }
   return body.wishes
+}
+
+/** Ask the big screen to make this guest's decoration sparkle. Resolves to the cooldown in ms. */
+export async function sparkleWish(id: string, clientId: string): Promise<number> {
+  let res: Response
+  try {
+    res = await fetch(`/api/wishes/${id}/sparkle`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ clientId }),
+    })
+  } catch {
+    throw new ApiError('Connection lost. Try again.', 0, true)
+  }
+  const body = (await res.json().catch(() => null)) as { error?: string; cooldownMs?: number; retryAfterMs?: number } | null
+  if (res.status === 429) return body?.retryAfterMs ?? 4000
+  if (!res.ok) throw new ApiError(body?.error ?? 'Could not reach the tree.', res.status, res.status >= 500)
+  return body?.cooldownMs ?? 8000
 }
 
 export async function fetchConfig(): Promise<AppConfig> {
