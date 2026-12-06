@@ -4,22 +4,27 @@ import { DECORATION_LABELS, SPOTLIGHT_MS } from '@shared/constants.ts'
 import type { Wish } from '@shared/types.ts'
 import { useWishStore } from '@/store/wishStore.ts'
 import { useNarrow } from '@/hooks/useMediaQuery.ts'
-import { ornamentRegistry, ornamentScreenPosition } from '../wishes/registry.ts'
+import { ornamentFacing, ornamentRegistry, ornamentScreenPosition } from '../wishes/registry.ts'
 
 /**
  * Slideshow moment, staged as a hologram transmission:
  *   wait   – the camera turns the decoration toward the audience
- *   reach  – a beam of light rises out of the decoration to the top-right corner
+ *   reach  – a twisting double helix of light (like the tree's own spiral) rises
+ *            out of the decoration, which gets a lock-on ring, to the top-right corner
  *   open   – the card materialises outward from where the beam lands
  *   hold   – 5 seconds on screen, with a draining progress line
  *   close  – the card folds back into the beam's tip
  *   return – the light runs back down the beam into the decoration, which pulses
- * The tree itself never moves or shrinks.
+ * The tree keeps turning the whole time; the beam follows its decoration, and
+ * dims when the decoration swings behind the tree.
  */
 type Phase = 'wait' | 'reach' | 'open' | 'hold' | 'close' | 'return'
 const ORDER: Phase[] = ['wait', 'reach', 'open', 'hold', 'close', 'return']
 const DURATION: Record<Phase, number> = { wait: 1300, reach: 700, open: 950, hold: SPOTLIGHT_MS, close: 650, return: 800 }
-const CUT = 22 // chamfer size (px)
+const CUT = 18 // chamfer size (px)
+const SAMPLES = 64
+const SPARKS = 10
+const clamp01 = (v: number) => Math.min(1, Math.max(0, v))
 
 const ease = (k: number) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2)
 const time = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
@@ -45,9 +50,13 @@ export function SlideHologram({ wish }: { wish: Wish }) {
   const [phase, setPhase] = useState<Phase>('wait')
   const clock = useRef({ phase: 'wait' as Phase, at: performance.now() })
   const card = useRef<HTMLDivElement>(null)
+  const beam = useRef<SVGGElement>(null)
   const glow = useRef<SVGPathElement>(null)
-  const core = useRef<SVGPathElement>(null)
-  const flow = useRef<SVGPathElement>(null)
+  const spine = useRef<SVGPathElement>(null)
+  const strandA = useRef<SVGPathElement>(null)
+  const strandB = useRef<SVGPathElement>(null)
+  const sparks = useRef<(SVGCircleElement | null)[]>([])
+  const reticle = useRef<HTMLDivElement>(null)
   const orb = useRef<HTMLDivElement>(null)
   const [box, setBox] = useState({ w: 0, h: 0 })
   const narrow = useNarrow()
@@ -86,17 +95,20 @@ export function SlideHologram({ wish }: { wish: Wish }) {
     return () => ro.disconnect()
   }, [])
 
-  // ── beam + orb, following the decoration every frame ──
+  // ── helix beam, sparks, lock-on ring and orb, following the decoration every frame ──
   useEffect(() => {
     let raf = 0
+    const paths = () => [glow.current, spine.current, strandA.current, strandB.current]
     const hide = () => {
-      for (const p of [glow.current, core.current, flow.current]) p?.setAttribute('d', '')
+      for (const p of paths()) p?.setAttribute('d', '')
+      for (const c of sparks.current) c?.setAttribute('r', '0')
       if (orb.current) orb.current.style.opacity = '0'
+      if (reticle.current) reticle.current.style.opacity = '0'
     }
-    const tick = () => {
+    const tick = (now: number) => {
       raf = requestAnimationFrame(tick)
       const { phase: p, at } = clock.current
-      const k = Math.min(1, (performance.now() - at) / DURATION[p])
+      const k = Math.min(1, (now - at) / DURATION[p])
       const t = p === 'wait' ? 0 : p === 'reach' ? ease(k) : p === 'return' ? 1 - ease(k) : 1
       const from = ornamentScreenPosition(wish.id)
       const rect = card.current?.getBoundingClientRect()
@@ -104,20 +116,71 @@ export function SlideHologram({ wish }: { wish: Wish }) {
 
       const to = narrow ? { x: rect.left + rect.width / 2, y: rect.bottom } : { x: rect.left + 1, y: rect.bottom - 1 }
       const c = { x: from.x, y: to.y } // rises straight out of the tree, then bends to the card
-      // de Casteljau: the part of the curve from the decoration up to t
-      const q1 = { x: from.x + (c.x - from.x) * t, y: from.y + (c.y - from.y) * t }
-      const q2 = { x: c.x + (to.x - c.x) * t, y: c.y + (to.y - c.y) * t }
-      const end = { x: q1.x + (q2.x - q1.x) * t, y: q1.y + (q2.y - q1.y) * t }
-      const d = `M${from.x.toFixed(1)},${from.y.toFixed(1)} Q${q1.x.toFixed(1)},${q1.y.toFixed(1)} ${end.x.toFixed(1)},${end.y.toFixed(1)}`
-      for (const path of [glow.current, core.current, flow.current]) path?.setAttribute('d', d)
+      const length = Math.hypot(c.x - from.x, c.y - from.y) + Math.hypot(to.x - c.x, to.y - c.y)
+      const twists = Math.max(2.5, length / 105)
+      const amp = Math.min(12, 4 + length * 0.012)
+      const time = now / 1000
 
+      // point, normal and helix offset at curve position s (0 = decoration, 1 = card)
+      const at_ = (s: number, sign: number, phaseShift = 0) => {
+        const u = 1 - s
+        const x = u * u * from.x + 2 * u * s * c.x + s * s * to.x
+        const y = u * u * from.y + 2 * u * s * c.y + s * s * to.y
+        const tx = 2 * u * (c.x - from.x) + 2 * s * (to.x - c.x)
+        const ty = 2 * u * (c.y - from.y) + 2 * s * (to.y - c.y)
+        const len = Math.hypot(tx, ty) || 1
+        const envelope = Math.pow(Math.sin(Math.PI * s), 0.6) // strands meet at both ends
+        const w = sign * Math.sin(s * twists * Math.PI * 2 - time * 3.4 + phaseShift) * amp * envelope
+        return { x: x + (-ty / len) * w, y: y + (tx / len) * w }
+      }
+
+      let a = ''
+      let b = ''
+      let m = ''
+      for (let i = 0; i <= SAMPLES; i++) {
+        const s = (t * i) / SAMPLES
+        const pa = at_(s, 1)
+        const pb = at_(s, -1)
+        const pm = at_(s, 0)
+        const cmd = i ? 'L' : 'M'
+        a += `${cmd}${pa.x.toFixed(1)},${pa.y.toFixed(1)}`
+        b += `${cmd}${pb.x.toFixed(1)},${pb.y.toFixed(1)}`
+        m += `${cmd}${pm.x.toFixed(1)},${pm.y.toFixed(1)}`
+      }
+      strandA.current?.setAttribute('d', a)
+      strandB.current?.setAttribute('d', b)
+      spine.current?.setAttribute('d', m)
+      glow.current?.setAttribute('d', m)
+
+      // sparks riding the strands up toward the card
+      sparks.current.forEach((el, j) => {
+        if (!el) return
+        const f = (time * 0.42 + j / SPARKS) % 1
+        const pt = at_(f * t, j % 2 ? 1 : -1)
+        const life = Math.sin(Math.PI * f)
+        el.setAttribute('cx', pt.x.toFixed(1))
+        el.setAttribute('cy', pt.y.toFixed(1))
+        el.setAttribute('r', (0.8 + 2 * life).toFixed(2))
+        el.setAttribute('opacity', life.toFixed(2))
+      })
+
+      // the decoration may swing behind the tree as it turns: let the beam fade with it
+      const facing = clamp01((ornamentFacing(wish.id) + 0.35) / 0.7)
+      const vis = 0.3 + 0.7 * facing
+      if (beam.current) beam.current.style.opacity = vis.toFixed(2)
+      if (reticle.current) {
+        const lock = clamp01(t * 2.5)
+        reticle.current.style.opacity = (lock * vis).toFixed(2)
+        reticle.current.style.transform = `translate(${from.x}px, ${from.y}px) translate(-50%, -50%) scale(${(1.6 - 0.6 * lock).toFixed(3)})`
+      }
       if (orb.current) {
         const docked = p === 'open' || p === 'hold' || p === 'close'
+        const end = at_(t, 0)
         orb.current.style.opacity = '1'
         orb.current.style.transform = `translate(${end.x}px, ${end.y}px) translate(-50%, -50%) scale(${docked ? 0.55 : 1})`
       }
     }
-    tick()
+    raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
   }, [wish.id, narrow])
 
@@ -129,30 +192,64 @@ export function SlideHologram({ wish }: { wish: Wish }) {
 
   return (
     <div className="pointer-events-none fixed inset-0 z-20" role="status" aria-live="polite" aria-label={`Christmas wish${wish.name ? ` from ${wish.name}` : ''}: ${wish.message}`}>
-      {/* the beam */}
+      {/* the helix beam */}
       <svg className="absolute inset-0 h-full w-full overflow-visible" aria-hidden>
         <defs>
-          <linearGradient id="beam-core" x1="0" y1="1" x2="1" y2="0">
-            <stop offset="0" stopColor="#a7f3d0" />
-            <stop offset="0.55" stopColor="#ffe9b8" />
+          <linearGradient id="strand-gold" x1="0" y1="1" x2="1" y2="0">
+            <stop offset="0" stopColor="#fff3d6" stopOpacity="0.5" />
+            <stop offset="0.5" stopColor="#f3cf86" />
             <stop offset="1" stopColor="#e9c27a" />
           </linearGradient>
+          <linearGradient id="strand-mint" x1="0" y1="1" x2="1" y2="0">
+            <stop offset="0" stopColor="#34d399" stopOpacity="0.4" />
+            <stop offset="0.5" stopColor="#a7f3d0" />
+            <stop offset="1" stopColor="#d1fae5" />
+          </linearGradient>
           <filter id="beam-blur" x="-50%" y="-50%" width="200%" height="200%">
-            <feGaussianBlur stdDeviation="6" />
+            <feGaussianBlur stdDeviation="7" />
+          </filter>
+          <filter id="spark-glow" x="-200%" y="-200%" width="500%" height="500%">
+            <feGaussianBlur stdDeviation="2.2" result="b" />
+            <feMerge>
+              <feMergeNode in="b" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
           </filter>
         </defs>
-        <path ref={glow} fill="none" stroke="#e9c27a" strokeOpacity="0.45" strokeWidth="10" strokeLinecap="round" filter="url(#beam-blur)" />
-        <path ref={core} fill="none" stroke="url(#beam-core)" strokeWidth="1.6" strokeLinecap="round" />
-        <path
-          ref={flow}
-          fill="none"
-          stroke="#fff8e6"
-          strokeWidth="2.6"
-          strokeLinecap="round"
-          strokeDasharray="2 22"
-          className="animate-[beam-flow_0.9s_linear_infinite]"
-        />
+        <g ref={beam}>
+          <path ref={glow} fill="none" stroke="#e9c27a" strokeOpacity="0.22" strokeWidth="16" strokeLinecap="round" filter="url(#beam-blur)" />
+          <path ref={spine} fill="none" stroke="#fff8e6" strokeOpacity="0.35" strokeWidth="1" strokeDasharray="1 7" strokeLinecap="round" />
+          <path ref={strandB} fill="none" stroke="url(#strand-mint)" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+          <path ref={strandA} fill="none" stroke="url(#strand-gold)" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
+          <g filter="url(#spark-glow)">
+            {Array.from({ length: SPARKS }, (_, j) => (
+              <circle
+                key={j}
+                ref={(el) => {
+                  sparks.current[j] = el
+                }}
+                r="0"
+                fill={j % 3 === 1 ? '#a7f3d0' : '#fff6dc'}
+              />
+            ))}
+          </g>
+        </g>
       </svg>
+
+      {/* lock-on ring around the decoration */}
+      <div ref={reticle} className="absolute top-0 left-0 opacity-0 will-change-transform" aria-hidden>
+        <div className="relative size-12">
+          <svg viewBox="0 0 48 48" className="absolute inset-0 animate-[spin-slow_6s_linear_infinite]">
+            <circle cx="24" cy="24" r="19" fill="none" stroke="#e9c27a" strokeOpacity="0.85" strokeWidth="1" strokeDasharray="6 5" />
+          </svg>
+          <svg viewBox="0 0 48 48" className="absolute inset-0 animate-[spin-slow_9s_linear_infinite_reverse]">
+            {[0, 90, 180, 270].map((r) => (
+              <path key={r} d="M24 1 V6" stroke="#a7f3d0" strokeWidth="1.4" strokeLinecap="round" transform={`rotate(${r} 24 24)`} />
+            ))}
+          </svg>
+          <div className="absolute inset-[14px] animate-ping rounded-full border border-champagne/50" />
+        </div>
+      </div>
 
       {/* the travelling light */}
       <div ref={orb} className="absolute top-0 left-0 opacity-0 transition-[scale] will-change-transform" aria-hidden>
@@ -164,7 +261,7 @@ export function SlideHologram({ wish }: { wish: Wish }) {
       </div>
 
       {/* the card */}
-      <div className="absolute top-[4vmin] right-[4vmin] w-[clamp(19rem,31vw,38rem)] max-sm:top-[calc(3vmin+2.75rem)] max-sm:left-[4vmin] max-sm:w-auto">
+      <div className="absolute top-[4vmin] right-[4vmin] w-[clamp(16rem,24vw,30rem)] max-sm:top-[calc(3vmin+2.75rem)] max-sm:left-[4vmin] max-sm:w-auto">
         <motion.div
           className="relative"
           initial={{ clipPath: `circle(0% at ${origin})`, opacity: 0, filter: 'brightness(2.4) saturate(0.4)' }}
@@ -200,10 +297,10 @@ export function SlideHologram({ wish }: { wish: Wish }) {
               variants={content}
               initial="out"
               animate={shown || phase === 'close' ? 'in' : 'out'}
-              className="relative flex flex-col gap-[clamp(0.8rem,1.4vw,1.4rem)] p-[clamp(1.1rem,1.8vw,1.9rem)] pl-[clamp(1.3rem,2vw,2.1rem)]"
+              className="relative flex flex-col gap-[clamp(0.6rem,1vw,1.05rem)] p-[clamp(0.9rem,1.35vw,1.45rem)] pl-[clamp(1.05rem,1.55vw,1.65rem)]"
             >
               {/* header */}
-              <motion.div variants={rise} className="flex items-center justify-between gap-3 text-[clamp(9px,0.7vw,12px)] font-semibold uppercase tracking-[0.32em]">
+              <motion.div variants={rise} className="flex items-center justify-between gap-3 text-[clamp(8px,0.6vw,11px)] font-semibold uppercase tracking-[0.3em]">
                 <span className="flex items-center gap-2 text-mint/80">
                   <span className="size-1.5 animate-pulse rounded-full bg-emerald-glow shadow-[0_0_8px_#34d399]" />
                   Wish transmission
@@ -215,8 +312,8 @@ export function SlideHologram({ wish }: { wish: Wish }) {
               </motion.div>
 
               {/* guest */}
-              <motion.div variants={rise} className="flex items-center gap-[clamp(0.9rem,1.3vw,1.4rem)]">
-                <div className="relative size-[clamp(4.8rem,7vw,8rem)] shrink-0">
+              <motion.div variants={rise} className="flex items-center gap-[clamp(0.75rem,1vw,1.1rem)]">
+                <div className="relative size-[clamp(3.6rem,5vw,5.8rem)] shrink-0">
                   <svg viewBox="0 0 100 100" className="absolute -inset-[14%] size-[128%] animate-[spin-slow_14s_linear_infinite]" aria-hidden>
                     <circle cx="50" cy="50" r="48" fill="none" stroke="#e9c27a" strokeOpacity="0.7" strokeWidth="0.8" strokeDasharray="1.5 4" />
                     <circle cx="50" cy="2" r="1.8" fill="#ffe2a0" />
@@ -230,10 +327,10 @@ export function SlideHologram({ wish }: { wish: Wish }) {
                   </div>
                 </div>
                 <div className="min-w-0">
-                  <p className="truncate font-display text-[clamp(1.4rem,2vw,2.4rem)] leading-none text-champagne italic">
+                  <p className="truncate font-display text-[clamp(1.15rem,1.55vw,1.9rem)] leading-none text-champagne italic">
                     {wish.name ?? 'A guest'}
                   </p>
-                  <p className="mt-2 text-[clamp(10px,0.8vw,13px)] tracking-[0.18em] text-mist/80 uppercase">
+                  <p className="mt-1.5 text-[clamp(8.5px,0.65vw,11.5px)] tracking-[0.16em] text-mist/80 uppercase">
                     ✦ {label} · {time(wish.createdAt)}
                   </p>
                 </div>
@@ -244,7 +341,7 @@ export function SlideHologram({ wish }: { wish: Wish }) {
               {/* the wish, word by word */}
               <motion.blockquote
                 variants={words}
-                className="font-display text-[clamp(1.3rem,2.15vw,2.7rem)] leading-[1.15] text-snow [overflow-wrap:anywhere]"
+                className="font-display text-[clamp(1.08rem,1.6vw,2.05rem)] leading-[1.18] text-snow [overflow-wrap:anywhere]"
               >
                 <motion.span variants={word} className="gold-text mr-1 inline-block italic">
                   “
