@@ -364,7 +364,7 @@ function Card({ wish, name, label, index, total, phase }: CardProps) {
           className="relative flex flex-col gap-[clamp(0.55rem,0.9vw,1rem)] px-[clamp(1.1rem,1.6vw,1.8rem)] pt-[clamp(1.3rem,1.9vw,2.1rem)] pb-[clamp(1rem,1.4vw,1.5rem)]"
         >
           <motion.div variants={rise} className="flex items-center gap-[clamp(0.7rem,1vw,1.1rem)]">
-            <div className="relative size-[clamp(4.2rem,5.6vw,6.6rem)] shrink-0">
+            <div className="relative size-[clamp(4.4rem,6.2vw,7.4rem)] shrink-0">
               <HollyWreath className="absolute -inset-[16%] size-[132%]" />
               <div className="absolute inset-[6%] overflow-hidden rounded-full ring-2 ring-[#c9a04f] shadow-[inset_0_0_0_2px_#f4e9d6]">
                 <img src={wish.photoUrl} alt="" className="size-full object-cover" draggable={false} />
@@ -372,7 +372,7 @@ function Card({ wish, name, label, index, total, phase }: CardProps) {
             </div>
             <div className="min-w-0">
               <p className="text-[clamp(8px,0.55vw,10.5px)] font-bold tracking-[0.3em] text-[#a3112a]/80 uppercase">Merry Christmas from</p>
-              <p className="mt-1 truncate font-display text-[clamp(1.35rem,1.9vw,2.35rem)] leading-none text-[#8e1426] italic">{name}</p>
+              <p className="mt-1 truncate font-display text-[clamp(1.4rem,2.1vw,2.6rem)] leading-none text-[#8e1426] italic">{name}</p>
               <p className="mt-1.5 text-[clamp(8px,0.58vw,11px)] tracking-[0.14em] text-[#8a6f5c] uppercase">
                 ✦ {label} · {time(wish.createdAt)}
               </p>
@@ -393,7 +393,7 @@ function Card({ wish, name, label, index, total, phase }: CardProps) {
 
           <motion.blockquote
             variants={words}
-            className="font-display text-[clamp(1.1rem,1.5vw,1.95rem)] leading-[1.2] text-[#2b1712] [overflow-wrap:anywhere]"
+            className="font-display text-[clamp(1.15rem,1.7vw,2.2rem)] leading-[1.2] text-[#2b1712] [overflow-wrap:anywhere]"
           >
             <motion.span variants={word} className="mr-1 inline-block text-[#b8873b] italic">
               “

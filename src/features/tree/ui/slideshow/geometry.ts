@@ -58,12 +58,12 @@ export function measure(w: number, h: number): StringGeometry {
 
   if (!tall) {
     const p0 = { x: w * 0.47, y: -h * 0.012 }
-    const c = { x: w * 0.73, y: h * 0.25 }
+    const c = { x: w * 0.73, y: h * 0.36 }
     const p2 = { x: w * 1.01, y: h * 0.02 }
-    const cardWidth = clamp(w * 0.26, 288, 480)
-    const miniSize = clamp(w * 0.045, 54, 92)
-    const gap = w * 0.024
-    const ax = w * 0.71
+    const cardWidth = clamp(w * 0.29, 320, 560)
+    const miniSize = clamp(w * 0.043, 52, 88)
+    const gap = w * 0.022
+    const ax = w * 0.72
     const minis: Pt[] = []
     for (let k = 0; k < 2; k++) {
       const x = ax + cardWidth / 2 + gap + miniSize / 2 + k * (miniSize + gap)
