@@ -42,8 +42,6 @@ export function TreeHud() {
   const [showQr, setShowQr] = useState(() => new URLSearchParams(location.search).get('qr') === '1')
   const [active, setActive] = useState(false)
   const connection = useWishStore((s) => s.connection)
-  // in slideshow the right column belongs to the card + garland, so the QR moves left
-  const slideshow = useWishStore((s) => s.slideshow)
   const qr = useQr(showQr)
 
   useEffect(() => {
@@ -100,17 +98,17 @@ export function TreeHud() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 20 }}
             transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-            layout
-            className={`glass fixed bottom-[3vmin] z-10 flex items-center gap-4 rounded-3xl p-3 pr-5 ${slideshow ? 'left-[3vmin] max-sm:right-[3vmin] max-sm:left-auto' : 'right-[3vmin]'}`}
+            // bottom-right always: in the slideshow the card hangs higher up, so this corner is free
+            className="glass fixed right-[3vmin] bottom-[3vmin] z-10 flex items-center gap-3 rounded-2xl p-2.5 pr-4"
           >
-            <div className="rounded-2xl bg-champagne p-2.5">
-              <div className="h-[clamp(6rem,9vw,9rem)] w-[clamp(6rem,9vw,9rem)] [&>svg]:h-full [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: qr.svg }} />
+            <div className="rounded-xl bg-champagne p-2">
+              <div className="h-[clamp(4.75rem,6.5vw,7rem)] w-[clamp(4.75rem,6.5vw,7rem)] [&>svg]:h-full [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: qr.svg }} />
             </div>
-            <div className="max-w-[13rem]">
-              <p className="font-display text-[clamp(1.3rem,1.7vw,2rem)] leading-tight text-snow">
+            <div className="max-w-[11rem]">
+              <p className="font-display text-[clamp(1.05rem,1.35vw,1.6rem)] leading-tight text-snow">
                 Scan to hang <span className="gold-text italic">your wish</span>
               </p>
-              <p className="mt-1 break-all text-[11px] text-mist/70">{qr.url.replace(/^https?:\/\//, '')}</p>
+              <p className="mt-1 break-all text-[10px] text-mist/70">{qr.url.replace(/^https?:\/\//, '')}</p>
             </div>
           </motion.div>
         )}
