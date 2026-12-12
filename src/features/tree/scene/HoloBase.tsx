@@ -19,10 +19,10 @@ interface RingSpec {
 
 const RINGS: RingSpec[] = [
   { inner: 1.05, outer: 1.12, dashes: 1, duty: 1, speed: 0, color: '#e9c27a', opacity: 0.9, y: 0.232 },
-  { inner: 1.35, outer: 1.42, dashes: 48, duty: 0.55, speed: 0.04, color: '#34d399', opacity: 0.75, y: 0.02 },
+  { inner: 1.35, outer: 1.42, dashes: 48, duty: 0.55, speed: 0.04, color: '#e0384f', opacity: 0.7, y: 0.02 },
   { inner: 1.75, outer: 1.78, dashes: 3, duty: 0.22, speed: -0.06, color: '#e9c27a', opacity: 0.6, y: 0.02 },
-  { inner: 2.3, outer: 2.38, dashes: 120, duty: 0.35, speed: 0.02, color: '#1fae74', opacity: 0.5, y: 0.02 },
-  { inner: 3.05, outer: 3.07, dashes: 6, duty: 0.08, speed: -0.03, color: '#a7f3d0', opacity: 0.35, y: 0.02 },
+  { inner: 2.3, outer: 2.38, dashes: 120, duty: 0.35, speed: 0.02, color: '#b8233a', opacity: 0.45, y: 0.02 },
+  { inner: 3.05, outer: 3.07, dashes: 6, duty: 0.08, speed: -0.03, color: '#fff1d8', opacity: 0.3, y: 0.02 },
 ]
 
 function HoloRing({ spec }: { spec: RingSpec }) {
@@ -62,7 +62,7 @@ export function HoloBase() {
   useFrame((s) => {
     if (beam.current) {
       const m = beam.current.material as THREE.MeshBasicMaterial
-      m.opacity = 0.03 + Math.sin(s.clock.elapsedTime * 1.3) * 0.01
+      m.opacity = 0.016 + Math.sin(s.clock.elapsedTime * 1.3) * 0.006
     }
   })
 
@@ -75,14 +75,14 @@ export function HoloBase() {
       </mesh>
       <mesh position-y={0.226} rotation-x={-Math.PI / 2}>
         <circleGeometry args={[1.05, 96]} />
-        <meshStandardMaterial color="#06120c" emissive="#0d6b47" emissiveIntensity={0.35} metalness={0.6} roughness={0.4} />
+        <meshStandardMaterial color="#140608" emissive="#7a1424" emissiveIntensity={0.35} metalness={0.6} roughness={0.4} />
       </mesh>
 
       {/* emitter beam rising into the tree */}
       <mesh ref={beam} position-y={1.6}>
         <cylinderGeometry args={[0.35, 1.0, 2.8, 64, 1, true]} />
         <meshBasicMaterial
-          color="#34d399"
+          color="#ffc978"
           transparent
           opacity={0.05}
           blending={THREE.AdditiveBlending}

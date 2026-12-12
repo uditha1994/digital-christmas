@@ -76,7 +76,7 @@ export function WishStep({ selfie, message, name, decoration, error, onMessage, 
     >
       <header className="flex items-center gap-4 pt-2">
         <div className="relative h-16 w-16 shrink-0">
-          <div className="absolute -inset-1 rounded-full bg-[conic-gradient(#e9c27a,#34d399,#e9c27a)] opacity-80 blur-[2px]" />
+          <div className="absolute -inset-1 rounded-full bg-[conic-gradient(#e9c27a,#e0384f,#e9c27a)] opacity-80 blur-[2px]" />
           <img src={selfie.previewUrl} alt="" className="relative h-16 w-16 rounded-full border-2 border-void object-cover" />
         </div>
         <div>

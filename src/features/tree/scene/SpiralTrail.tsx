@@ -16,10 +16,10 @@ interface StrandSpec {
   lift: number
 }
 
-/** Two interleaved helices — gold and emerald — like an endless ribbon of light. */
+/** Two interleaved helices — gold and cranberry — like an endless candy-cane ribbon of light. */
 const STRANDS: StrandSpec[] = [
   { offset: 0, turns: 5.5, head: '#fff4d8', tail: '#e7b85c', speed: 0.045, base: 0.32, lift: 0.16 },
-  { offset: Math.PI, turns: 5.5, head: '#f2fff8', tail: '#2fd08f', speed: 0.045, base: 0.24, lift: 0.22 },
+  { offset: Math.PI, turns: 5.5, head: '#fff2f0', tail: '#e0304a', speed: 0.045, base: 0.24, lift: 0.22 },
 ]
 
 /** Point on the spiral at parameter t ∈ [0, 1]. */

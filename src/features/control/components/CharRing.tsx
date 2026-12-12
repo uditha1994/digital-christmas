@@ -4,7 +4,7 @@ export function CharRing({ used, max }: { used: number; max: number }) {
   const c = 2 * Math.PI * r
   const ratio = Math.min(used / max, 1)
   const left = max - used
-  const color = left <= 10 ? '#f87171' : left <= 30 ? '#e9c27a' : '#34d399'
+  const color = left <= 10 ? '#f87171' : left <= 30 ? '#e9c27a' : '#6aa96f'
   return (
     <div className="flex items-center gap-2" aria-live="polite">
       <span className="text-xs tabular-nums text-mist">{left} left</span>

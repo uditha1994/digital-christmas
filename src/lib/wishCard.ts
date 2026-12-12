@@ -1,6 +1,6 @@
 /**
  * Draws a guest's wish as a shareable keepsake card (1080×1350 PNG), in the
- * tree's own style: dark pine glow, gold frame, selfie medallion, serif wish.
+ * Christmas-Eve style: cranberry glow, gold frame, holly-ringed selfie medallion, serif wish.
  */
 interface CardInput {
   photoUrl: string
@@ -73,19 +73,19 @@ export async function renderWishCard({ photoUrl, message, name, decorationLabel 
   ctx.textBaseline = 'alphabetic'
 
   // ── background: deep pine glow + vignette + sparkles
-  ctx.fillStyle = '#050505'
+  ctx.fillStyle = '#070405'
   ctx.fillRect(0, 0, W, H)
   let g = ctx.createRadialGradient(W / 2, 420, 40, W / 2, 420, 900)
-  g.addColorStop(0, 'rgba(16, 90, 60, 0.55)')
-  g.addColorStop(0.55, 'rgba(7, 35, 25, 0.5)')
-  g.addColorStop(1, 'rgba(5, 5, 5, 0)')
+  g.addColorStop(0, 'rgba(150, 22, 42, 0.55)')
+  g.addColorStop(0.55, 'rgba(60, 10, 20, 0.5)')
+  g.addColorStop(1, 'rgba(7, 4, 5, 0)')
   ctx.fillStyle = g
   ctx.fillRect(0, 0, W, H)
   const rand = rng([...message].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7))
   for (let i = 0; i < 140; i++) {
     const r = rand() * 1.8 + 0.4
     ctx.globalAlpha = 0.15 + rand() * 0.55
-    ctx.fillStyle = rand() > 0.75 ? '#ffe2a0' : '#d9f5e8'
+    ctx.fillStyle = rand() > 0.6 ? '#ffe2a0' : '#fff4ea'
     ctx.beginPath()
     ctx.arc(rand() * W, rand() * H, r, 0, Math.PI * 2)
     ctx.fill()
@@ -108,7 +108,7 @@ export async function renderWishCard({ photoUrl, message, name, decorationLabel 
   ctx.stroke()
 
   // ── header
-  ctx.fillStyle = '#9fb3aa'
+  ctx.fillStyle = '#c9b9a8'
   ctx.font = `600 24px ${SANS}`
   spaced(ctx, 'THE WISH TREE', W / 2, 128, 9)
   g = ctx.createLinearGradient(W / 2 - 140, 0, W / 2 + 140, 0)
@@ -190,7 +190,7 @@ export async function renderWishCard({ photoUrl, message, name, decorationLabel 
 
   // ── footer
   ctx.font = `600 22px ${SANS}`
-  ctx.fillStyle = 'rgba(159,179,170,0.8)'
+  ctx.fillStyle = 'rgba(201,185,168,0.8)'
   spaced(ctx, `✦  CHRISTMAS ${new Date().getFullYear()}  ✦`, W / 2, H - 96, 6)
 
   return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('render failed'))), 'image/png'))

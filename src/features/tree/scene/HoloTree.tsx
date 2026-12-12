@@ -6,12 +6,14 @@ import { foliageFragment, foliageVertex } from './shaders/foliage.ts'
 import { mulberry32, TIERS, TREE_BASE_Y, TREE_HEIGHT, tierRadius } from './treeShape.ts'
 import { useQuality } from './quality.ts'
 
+/** natural fir greens with snow-dusted tips, warm fairy lights and a few holly berries */
 const PALETTE = {
-  deep: new THREE.Color('#0a5228'),
-  emerald: new THREE.Color('#16994e'),
-  jade: new THREE.Color('#3cc46e'),
-  mint: new THREE.Color('#b8f5c8'),
-  gold: new THREE.Color('#f1c675'),
+  deep: new THREE.Color('#0b3d1f'),
+  fir: new THREE.Color('#1c6b36'),
+  needle: new THREE.Color('#4c9a4a'),
+  snow: new THREE.Color('#fff6ea'),
+  gold: new THREE.Color('#ffc46b'),
+  berry: new THREE.Color('#ff3348'),
   white: new THREE.Color('#ffffff'),
 }
 
@@ -52,12 +54,13 @@ function buildFoliage(density: number): Buffers {
 
   const pickGreen = (tipness: number) => {
     const roll = rand()
-    if (roll < 0.012) return tmp.copy(PALETTE.gold).multiplyScalar(0.9)
-    if (roll < 0.02) return tmp.copy(PALETTE.white).multiplyScalar(0.8)
-    tmp.copy(PALETTE.deep).lerp(PALETTE.emerald, rand())
-    tmp.lerp(PALETTE.jade, tipness * rand() * 0.8)
-    if (rand() < 0.04 * tipness) tmp.lerp(PALETTE.mint, 0.5)
-    return tmp.multiplyScalar(0.3 + 0.18 * rand())
+    if (roll < 0.018) return tmp.copy(PALETTE.gold).multiplyScalar(0.95)
+    if (roll < 0.026) return tmp.copy(PALETTE.berry).multiplyScalar(0.85)
+    if (roll < 0.032) return tmp.copy(PALETTE.white).multiplyScalar(0.8)
+    tmp.copy(PALETTE.deep).lerp(PALETTE.fir, rand())
+    tmp.lerp(PALETTE.needle, tipness * rand() * 0.7)
+    if (rand() < 0.07 * tipness) tmp.lerp(PALETTE.snow, 0.55)
+    return tmp.multiplyScalar(0.36 + 0.2 * rand())
   }
 
   // ── Branch strands per tier ──
