@@ -6,7 +6,7 @@ export function Landing() {
     <main className="relative grid min-h-full place-items-center overflow-hidden px-6 py-16">
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_50%_at_50%_100%,rgb(16_185_129/0.16),transparent_70%)]"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_50%_at_50%_100%,rgb(200_32_56/0.2),transparent_70%)]"
       />
       <div className="relative flex max-w-md flex-col items-center text-center">
         <p className="text-[11px] font-semibold uppercase tracking-[0.35em] text-mist">Christmas Party</p>

@@ -3,7 +3,7 @@ import { useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { TREE_HEIGHT } from './treeShape.ts'
 
-export const CAMERA_TARGET = new THREE.Vector3(0, 3.25, 0)
+export const CAMERA_TARGET = new THREE.Vector3(0, 3.4, 0)
 
 /**
  * Keeps the whole tree (plus breathing room) framed on any aspect ratio:
@@ -16,8 +16,8 @@ export function CameraRig({ controlsRef }: { controlsRef: React.RefObject<{ targ
   useEffect(() => {
     const aspect = size.width / size.height
     const vFov = THREE.MathUtils.degToRad(camera.fov)
-    const needH = TREE_HEIGHT + 3.0 // tree + star + floor glow, with negative space
-    const needW = 7.6
+    const needH = TREE_HEIGHT + 1.9 // tree + star + pedestal: the tree is the hero, so frame it tight
+    const needW = 6.5
     const distH = needH / 2 / Math.tan(vFov / 2)
     const hFov = 2 * Math.atan(Math.tan(vFov / 2) * aspect)
     const distW = needW / 2 / Math.tan(hFov / 2)

@@ -167,7 +167,7 @@ function WishManager({ adminKey, onLogout }: { adminKey: string; onLogout: () =>
           </Link>
           <h1 className="mt-1 font-display text-4xl text-snow sm:text-5xl">Admin</h1>
           <p className="mt-1 flex items-center gap-2 text-sm text-mist">
-            <span className={`size-2 rounded-full ${online ? 'bg-emerald-glow' : 'bg-red-400'}`} />
+            <span className={`size-2 rounded-full ${online ? 'bg-holly' : 'bg-red-400'}`} />
             {online ? 'Live' : 'Reconnecting…'} · {wishes.size} {wishes.size === 1 ? 'wish' : 'wishes'} on the tree
           </p>
         </div>

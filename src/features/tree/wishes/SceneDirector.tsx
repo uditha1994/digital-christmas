@@ -82,11 +82,11 @@ export function SceneDirector({ controls }: { controls: React.RefObject<OrbitCon
     let tx = 0
     let ty = 0
     if (makeRoom) {
-      if (landscape) tx = -0.17
+      if (landscape) tx = -0.19
       else ty = 0.14
     } else if (slideshow) {
-      if (size.width < 640) ty = -0.07
-      else tx = landscape ? 0.12 : 0.07
+      if (size.width < 640) ty = -0.11
+      else tx = landscape ? 0.14 : 0.07
     }
     shift.current.x = THREE.MathUtils.damp(shift.current.x, tx, 2.4, dt)
     shift.current.y = THREE.MathUtils.damp(shift.current.y, ty, 2.4, dt)

@@ -4,7 +4,7 @@ import { getSocket } from '@/lib/socket.ts'
 import { spotlightDuration, useWishStore } from '@/store/wishStore.ts'
 import { ornamentRegistry, ornamentScreenPosition } from '../wishes/registry.ts'
 import { WishCard } from './WishCard.tsx'
-import { SlideHologram } from './SlideHologram.tsx'
+import { SlideGreeting } from './slideshow/SlideGreeting.tsx'
 
 const ENTER_MS = 900
 const FLIGHT_MS = 2600
@@ -47,7 +47,7 @@ export function WishSpotlight() {
   }, [id, slide])
 
   if (!id || !wish) return null
-  if (slide) return <SlideHologram key={id} wish={wish} />
+  if (slide) return <SlideGreeting key={id} wish={wish} />
 
   return (
     <div className="pointer-events-none fixed inset-0 z-20 flex items-end justify-center p-[4vmin] landscape:items-center landscape:justify-start landscape:pl-[5vw]">

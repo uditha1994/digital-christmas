@@ -6,12 +6,15 @@ import { foliageFragment, foliageVertex } from './shaders/foliage.ts'
 import { mulberry32, TIERS, TREE_BASE_Y, TREE_HEIGHT, tierRadius } from './treeShape.ts'
 import { useQuality } from './quality.ts'
 
+/** natural fir greens with snow-dusted tips, warm fairy lights and a few holly berries */
 const PALETTE = {
-  deep: new THREE.Color('#0a5228'),
-  emerald: new THREE.Color('#16994e'),
-  jade: new THREE.Color('#3cc46e'),
-  mint: new THREE.Color('#b8f5c8'),
-  gold: new THREE.Color('#f1c675'),
+  deep: new THREE.Color('#0b3d1f'),
+  fir: new THREE.Color('#1c6b36'),
+  needle: new THREE.Color('#4c9a4a'),
+  snow: new THREE.Color('#fff6ea'),
+  sprout: new THREE.Color('#a8d86a'),
+  gold: new THREE.Color('#ffc46b'),
+  berry: new THREE.Color('#ff3348'),
   white: new THREE.Color('#ffffff'),
 }
 
@@ -52,12 +55,14 @@ function buildFoliage(density: number): Buffers {
 
   const pickGreen = (tipness: number) => {
     const roll = rand()
-    if (roll < 0.012) return tmp.copy(PALETTE.gold).multiplyScalar(0.9)
-    if (roll < 0.02) return tmp.copy(PALETTE.white).multiplyScalar(0.8)
-    tmp.copy(PALETTE.deep).lerp(PALETTE.emerald, rand())
-    tmp.lerp(PALETTE.jade, tipness * rand() * 0.8)
-    if (rand() < 0.04 * tipness) tmp.lerp(PALETTE.mint, 0.5)
-    return tmp.multiplyScalar(0.3 + 0.18 * rand())
+    if (roll < 0.018) return tmp.copy(PALETTE.gold).multiplyScalar(0.95)
+    if (roll < 0.026) return tmp.copy(PALETTE.berry).multiplyScalar(0.85)
+    if (roll < 0.032) return tmp.copy(PALETTE.white).multiplyScalar(0.8)
+    tmp.copy(PALETTE.deep).lerp(PALETTE.fir, rand())
+    tmp.lerp(PALETTE.needle, tipness * rand() * 0.7)
+    if (tipness > 0.8 && rand() < 0.22) tmp.lerp(PALETTE.sprout, 0.45) // fresh growth catching the light
+    if (rand() < 0.07 * tipness) tmp.lerp(PALETTE.snow, 0.55)
+    return tmp.multiplyScalar(0.36 + 0.2 * rand())
   }
 
   // ── Branch strands per tier ──
@@ -67,13 +72,13 @@ function buildFoliage(density: number): Buffers {
     const yTop = TREE_BASE_Y + span * tTop
     const yBot = TREE_BASE_Y + span * tBot
     const outerR = tierRadius(yBot + 0.001)
-    const branches = Math.round((14 + (TIERS - tier) * 5) * Math.sqrt(density))
+    const branches = Math.round((19 + (TIERS - tier) * 6) * Math.sqrt(density))
     for (let b = 0; b < branches; b++) {
       const theta = (b / branches) * Math.PI * 2 + rand() * 0.35 + tier * 0.9
       const startY = yTop - (yTop - yBot) * (0.15 + rand() * 0.25)
       const endY = yBot + (yTop - yBot) * (rand() * 0.18)
       const len = outerR * (0.82 + rand() * 0.22)
-      const steps = Math.round(len * 46 * density)
+      const steps = Math.round(len * 56 * density)
       for (let s = 0; s < steps; s++) {
         const u = s / steps
         const r = 0.08 + u * len
@@ -83,13 +88,18 @@ function buildFoliage(density: number): Buffers {
         const ang = theta + (rand() - 0.5) * spread / Math.max(r, 0.2)
         const x = Math.cos(ang) * r + (rand() - 0.5) * spread
         const z = Math.sin(ang) * r + (rand() - 0.5) * spread
-        push(x, y + (rand() - 0.5) * spread * 0.7, z, pickGreen(u), 0.6 + rand() * 0.9 + u * 0.4)
+        push(x, y + (rand() - 0.5) * spread * 0.7, z, pickGreen(u), 0.7 + rand() * 0.9 + u * 0.5)
+        // side needles fanning off the branch, so each bough reads as a full spray
+        if (u > 0.25 && rand() < 0.45) {
+          const side = (rand() < 0.5 ? -1 : 1) * (0.05 + rand() * 0.09) * (0.6 + u)
+          push(x - Math.sin(ang) * side, y - 0.03 - rand() * 0.05, z + Math.cos(ang) * side, pickGreen(u * 0.9), 0.55 + rand() * 0.6)
+        }
       }
     }
   }
 
   // ── Volume fill on each tier skirt (gives the silhouette depth) ──
-  const shell = Math.round(7000 * density)
+  const shell = Math.round(9500 * density)
   for (let i = 0; i < shell; i++) {
     const y = TREE_BASE_Y + rand() * span
     const R = tierRadius(y)
@@ -97,6 +107,17 @@ function buildFoliage(density: number): Buffers {
     const r = R * depth
     const a = rand() * Math.PI * 2
     push(Math.cos(a) * r, y, Math.sin(a) * r, pickGreen(depth), 0.5 + rand() * 0.8)
+  }
+
+  // ── Soft inner body: large, dim points that give the tree a solid green mass ──
+  const body = Math.round(2600 * density)
+  for (let i = 0; i < body; i++) {
+    const y = TREE_BASE_Y + 0.1 + rand() * (span - 0.3)
+    const R = tierRadius(y) * 0.86
+    const r = R * Math.pow(rand(), 0.7)
+    const a = rand() * Math.PI * 2
+    tmp.copy(PALETTE.deep).lerp(PALETTE.fir, rand() * 0.6).multiplyScalar(0.13 + rand() * 0.07)
+    push(Math.cos(a) * r, y, Math.sin(a) * r, tmp, 2.6 + rand() * 2.2)
   }
 
   // ── Faint trunk core ──

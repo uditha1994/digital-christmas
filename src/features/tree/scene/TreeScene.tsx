@@ -45,12 +45,13 @@ function Lighting() {
     <>
       <ambientLight intensity={0.18} />
       <directionalLight position={[4, 9, 6]} intensity={1.1} color="#fff3dc" />
-      <directionalLight position={[-6, 4, -5]} intensity={0.9} color="#34d399" />
-      <pointLight position={[0, 1.2, 2.6]} intensity={4} distance={7} color="#3ee6a2" />
+      {/* a cranberry rim from behind and a candle glow in front — a fireside, not a lab */}
+      <directionalLight position={[-6, 4, -5]} intensity={0.85} color="#e0384f" />
+      <pointLight position={[0, 1.2, 2.6]} intensity={3.6} distance={7} color="#ffb565" />
       {/* local studio reflections for metallic ornaments — no network HDRI needed */}
       <Environment resolution={256} frames={1}>
         <Lightformer form="rect" intensity={2.2} color="#fff1d6" position={[3, 5, 4]} scale={[5, 2, 1]} />
-        <Lightformer form="rect" intensity={1.4} color="#2fd08f" position={[-5, 2, -2]} scale={[3, 6, 1]} />
+        <Lightformer form="rect" intensity={1.4} color="#d9334a" position={[-5, 2, -2]} scale={[3, 6, 1]} />
         <Lightformer form="ring" intensity={1.6} color="#e9c27a" position={[0, 8, 0]} scale={4} />
       </Environment>
     </>
@@ -81,8 +82,8 @@ export function TreeScene({ children, controlsRef, autoRotate = true, onPointerM
       onCreated={(state) => {
         const { gl, scene } = state
         if (import.meta.env.DEV) (window as unknown as { __r3f: unknown }).__r3f = state
-        gl.setClearColor('#050505')
-        scene.fog = new THREE.Fog('#050505', 19, 36)
+        gl.setClearColor('#060405')
+        scene.fog = new THREE.Fog('#060405', 19, 36)
       }}
     >
       <PerformanceMonitor onDecline={degrade} onIncline={upgrade} flipflops={4} />

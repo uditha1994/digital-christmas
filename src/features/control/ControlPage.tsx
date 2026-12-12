@@ -21,7 +21,7 @@ export default function ControlPage() {
 
   return (
     <div className="relative flex min-h-[100dvh] flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
-      <AuroraBackdrop />
+      <AuroraBackdrop lights={step === 'welcome' || step === 'success'} />
 
       {/* header: back + progress dots */}
       <div className="mx-auto flex h-14 w-full max-w-md items-center justify-between px-4">
