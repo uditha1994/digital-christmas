@@ -21,7 +21,7 @@ export function WelcomeStep({ onStart }: { onStart: () => void }) {
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 1.4, ease: [0.16, 1, 0.3, 1] }}
         >
-          <HoloTreeMark className="h-56 w-56 drop-shadow-[0_0_40px_rgb(52_211_153/0.25)]" />
+          <HoloTreeMark className="h-56 w-56 drop-shadow-[0_0_40px_rgb(255_190_110/0.28)]" />
         </motion.div>
         <motion.h1
           initial={{ opacity: 0, y: 16 }}

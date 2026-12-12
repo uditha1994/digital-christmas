@@ -1,6 +1,6 @@
 # ✦ The Wish Tree — a holographic, real-time Christmas installation
 
-A full-screen **3D holographic Christmas tree** for a TV or projector, plus a **mobile control panel** where party guests send a selfie and a Christmas wish. Every wish flies up out of the hologram emitter, is spotlighted for five seconds, then collapses into its own glowing decoration — and anyone can tap that decoration later to read it again.
+A full-screen **3D Christmas tree** in warm Christmas-Eve colours (fir green, cranberry red, candle gold) for a TV or projector, plus a **mobile control panel** where party guests send a selfie and a Christmas wish. Every wish flies up out of the hologram emitter, is spotlighted for five seconds, then collapses into its own glowing decoration — and anyone can tap that decoration later to read it again.
 
 | Route | Who | What |
 | --- | --- | --- |
@@ -25,7 +25,7 @@ Big-screen controls: **F** / double-click → fullscreen · **Q** → show/hide 
 
 **Selfie camera:** on `localhost` or `https://` the control page shows a live camera preview with Capture / Flip. Guests on plain `http://` over the LAN get their phone's own camera app instead (browsers only allow the live preview on secure pages); both end in the same selfie.
 
-**Slideshow mode** (press **S**, click the corner button, or open `/tree?slideshow=1`): when no new wish is arriving, the tree replays saved wishes one by one. A twisting gold-and-mint helix of light rises from each decoration (which gets a lock-on ring) to the top-right corner, the wish opens there as a hologram card for 5 seconds, then folds back down the beam into its decoration. The tree keeps turning throughout, keeps its full size and moves slightly left to balance the card, an "Up next" garland of the next guests' selfies hangs in the bottom-right corner, and the join QR moves to the bottom-left. New wishes from guests always go first, and clicking a decoration pauses the show until its card is closed.
+**Slideshow mode** (press **S**, click the corner button, or open `/tree?slideshow=1`): when no new wish is arriving, the tree replays saved wishes one by one. A string of old-fashioned Christmas lights droops across the top-right; a golden comet leaps from the guest's decoration (which gets a gold halo) up to the lights, shedding stardust and leaving a thread of flowing gold dots, and the wish arrives as a greeting card hung on a red velvet ribbon. Its crimson velvet cover swings open to the wish inside — selfie in a holly wreath, name, the wish word by word — with a candy-cane bar counting down 5 seconds; then the card closes and the comet carries it back into the decoration. The tree keeps turning throughout, keeps its full size and moves slightly left to balance the card, the next guests hang on the same string as little polaroids, and the join QR moves to the bottom-left. New wishes from guests always go first, and clicking a decoration pauses the show until its card is closed.
 
 **Guest panel extras** (`/control`):
 
@@ -85,7 +85,8 @@ src/
     wishes/        WishOrnament (flight, medallion, interaction), SceneDirector (camera
                    choreography + view offset), registry (3D ↔ HTML bridge)
     ui/            WishCard, WishSpotlight (5 s moment), WishDetail (click to view), TreeHud,
-                   Slideshow, SparkleBursts (guest "says hi" bursts)
+                   Slideshow + slideshow/ (FairyLights, SlideGreeting card, string geometry),
+                   HollyWreath, SparkleBursts (guest "says hi" bursts)
   features/control/  mobile flow: steps, composer state machine, landed listener
   features/admin/    /admin: key gate, live wish list, edit + delete
   lib/             image processing, API client with retries, socket, uuid, wishCard (keepsake PNG)

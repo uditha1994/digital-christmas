@@ -4,21 +4,24 @@
 @import '@fontsource-variable/manrope';
 
 /* ───────────── Design system ─────────────
-   Black void · emerald holography · restrained gold.  */
+   Christmas Eve: candle-lit night · cranberry red · warm gold · a little holly.  */
 @theme {
-  --color-void: #050505;
-  --color-night: #0a0f0c;
+  --color-void: #060405;
+  --color-night: #0f0a0b;
   --color-pine-950: #04140d;
   --color-pine-900: #072319;
   --color-pine-800: #0b3326;
   --color-pine-700: #0f4a35;
-  --color-emerald-glow: #34d399;
-  --color-mint: #a7f3d0;
+  --color-berry: #e0384f;
+  --color-berry-deep: #8e1426;
+  --color-wine: #3a0a12;
+  --color-holly: #4a9460;
+  --color-candle: #ffcf8a;
   --color-gold: #e9c27a;
   --color-gold-deep: #b8873b;
   --color-champagne: #f6e7c8;
   --color-snow: #f4f7f5;
-  --color-mist: #9fb3aa;
+  --color-mist: #b9aa9c;
 
   --font-display: 'Instrument Serif', ui-serif, Georgia, serif;
   --font-sans: 'Manrope Variable', ui-sans-serif, system-ui, sans-serif;
@@ -46,7 +49,7 @@
     text-rendering: optimizeLegibility;
   }
   ::selection {
-    background: color-mix(in oklab, var(--color-emerald-glow) 40%, transparent);
+    background: color-mix(in oklab, var(--color-berry) 45%, transparent);
   }
   :focus-visible {
     outline: 2px solid var(--color-gold);
@@ -58,15 +61,15 @@
   /* Frosted holographic glass used by cards and panels */
   .glass {
     background:
-      linear-gradient(160deg, rgb(255 255 255 / 0.09), rgb(255 255 255 / 0.02) 40%, rgb(52 211 153 / 0.05)),
-      rgb(8 14 11 / 0.55);
+      linear-gradient(160deg, rgb(255 240 215 / 0.09), rgb(255 255 255 / 0.02) 40%, rgb(224 56 79 / 0.06)),
+      rgb(16 9 10 / 0.6);
     backdrop-filter: blur(22px) saturate(140%);
     -webkit-backdrop-filter: blur(22px) saturate(140%);
     border: 1px solid rgb(255 255 255 / 0.09);
     box-shadow:
       inset 0 1px 0 rgb(255 255 255 / 0.08),
       0 30px 80px -20px rgb(0 0 0 / 0.8),
-      0 0 0 1px rgb(52 211 153 / 0.04);
+      0 0 0 1px rgb(233 194 122 / 0.05);
   }
   .gold-text {
     background: linear-gradient(180deg, #fff3d6 0%, #e9c27a 45%, #b8873b 100%);
@@ -116,11 +119,27 @@
   0%, 100% { transform: rotate(-4deg); }
   50% { transform: rotate(4deg); }
 }
-@keyframes holo-sweep {
-  0% { transform: translateY(-110%); }
-  100% { transform: translateY(420%); }
-}
 @keyframes shine {
   0%, 100% { background-position: 120% 0; }
   50% { background-position: -20% 0; }
+}
+@keyframes bulb {
+  0%, 100% { filter: brightness(1); opacity: 1; }
+  45% { filter: brightness(1.25); opacity: 1; }
+  60% { filter: brightness(0.55); opacity: 0.75; }
+}
+@keyframes candy {
+  to { background-position: 24px 0; }
+}
+@keyframes dots-flow {
+  to { stroke-dashoffset: -22; }
+}
+@keyframes card-sway {
+  0%, 100% { transform: rotate(-1.1deg); }
+  50% { transform: rotate(1.1deg); }
+}
+@keyframes snow-fall {
+  from { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(14px, 55vh, 0); }
+  to { transform: translate3d(-6px, 110vh, 0); }
 }

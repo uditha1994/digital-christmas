@@ -30,8 +30,8 @@ export function SendingStep({ previewUrl, progress }: { previewUrl: string; prog
           transition={{ duration: 1.6, ease: [0.16, 1, 0.3, 1] }}
         >
           <div className="relative h-40 w-40">
-            <div className="absolute -inset-6 animate-pulse rounded-full bg-emerald-glow/25 blur-2xl" />
-            <div className="absolute -inset-1 animate-[spin-slow_3s_linear_infinite] rounded-full bg-[conic-gradient(#e9c27a,transparent_35%,#34d399_60%,transparent_80%,#e9c27a)]" />
+            <div className="absolute -inset-6 animate-pulse rounded-full bg-berry/25 blur-2xl" />
+            <div className="absolute -inset-1 animate-[spin-slow_3s_linear_infinite] rounded-full bg-[conic-gradient(#e9c27a,transparent_35%,#e0384f_60%,transparent_80%,#e9c27a)]" />
             <img src={previewUrl} alt="" className="relative h-40 w-40 rounded-full border-4 border-void object-cover" />
           </div>
         </motion.div>
@@ -42,7 +42,7 @@ export function SendingStep({ previewUrl, progress }: { previewUrl: string; prog
       </motion.p>
       <div className="mt-6 h-1 w-48 overflow-hidden rounded-full bg-white/10">
         <motion.div
-          className="h-full rounded-full bg-[linear-gradient(90deg,#34d399,#e9c27a)]"
+          className="h-full rounded-full bg-[linear-gradient(90deg,#e0384f,#e9c27a)]"
           animate={{ width: `${Math.max(8, progress * 100)}%` }}
           transition={{ ease: 'easeOut' }}
         />

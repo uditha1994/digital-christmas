@@ -99,7 +99,7 @@ export function SuccessStep({ wish, clientId, previewUrl, landed, onAnother }: P
             initial={{ scale: 0 }}
             animate={{ scale: 1 }}
             transition={{ delay: 0.5, type: 'spring' }}
-            className="absolute -right-1 -bottom-1 grid h-10 w-10 place-items-center rounded-full bg-emerald-glow text-void shadow-lg"
+            className="absolute -right-1 -bottom-1 grid h-10 w-10 place-items-center rounded-full bg-berry text-snow shadow-lg"
           >
             <CheckIcon width={22} height={22} strokeWidth={2.6} />
           </motion.span>
@@ -132,13 +132,13 @@ export function SuccessStep({ wish, clientId, previewUrl, landed, onAnother }: P
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.9 }}
           className={`mt-6 inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm transition-colors duration-700 ${
-            landed ? 'border-emerald-glow/40 bg-emerald-glow/10 text-mint' : 'border-white/10 bg-white/[0.04] text-mist'
+            landed ? 'border-gold/40 bg-gold/10 text-champagne' : 'border-white/10 bg-white/[0.04] text-mist'
           }`}
           aria-live="polite"
         >
           {landed ? (
             <>
-              <span className="h-2 w-2 rounded-full bg-emerald-glow shadow-[0_0_10px_#34d399]" />
+              <span className="h-2 w-2 rounded-full bg-candle shadow-[0_0_10px_#ffcf8a]" />
               Glowing on the tree right now
             </>
           ) : (
@@ -194,7 +194,7 @@ export function SuccessStep({ wish, clientId, previewUrl, landed, onAnother }: P
         </Button>
         <AnimatePresence>
           {card.note && (
-            <motion.p initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="text-sm text-mint/90">
+            <motion.p initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="text-sm text-champagne/90">
               {card.note}
             </motion.p>
           )}

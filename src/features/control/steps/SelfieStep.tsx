@@ -86,7 +86,7 @@ export function SelfieStep({ selfie, processing, error, onFile, onRemove, onNext
         <div className="relative aspect-[4/5] w-full max-w-[19rem]">
           {/* rotating holographic frame */}
           <div className="absolute -inset-[2px] overflow-hidden rounded-[30px]">
-            <div className="absolute inset-[-60%] animate-[spin-slow_8s_linear_infinite] bg-[conic-gradient(from_0deg,transparent_0%,rgb(233_194_122/0.9)_10%,transparent_22%,transparent_50%,rgb(52_211_153/0.8)_60%,transparent_72%)]" />
+            <div className="absolute inset-[-60%] animate-[spin-slow_8s_linear_infinite] bg-[conic-gradient(from_0deg,transparent_0%,rgb(233_194_122/0.9)_10%,transparent_22%,transparent_50%,rgb(224_56_79/0.8)_60%,transparent_72%)]" />
           </div>
           <div className="absolute inset-0 overflow-hidden rounded-[28px] bg-night">
             <AnimatePresence mode="wait">
@@ -144,7 +144,7 @@ export function SelfieStep({ selfie, processing, error, onFile, onRemove, onNext
                   className="absolute inset-0"
                 >
                   <img src={selfie.previewUrl} alt="Your selfie preview" className="h-full w-full object-cover" />
-                  <div className="pointer-events-none absolute inset-x-0 h-1/3 animate-[scan_2.6s_ease-in-out_1] bg-[linear-gradient(180deg,transparent,rgb(52_211_153/0.35),transparent)]" />
+                  <div className="pointer-events-none absolute inset-x-0 h-1/3 animate-[scan_2.6s_ease-in-out_1] bg-[linear-gradient(180deg,transparent,rgb(255_214_170/0.3),transparent)]" />
                 </motion.div>
               ) : (
                 <motion.button

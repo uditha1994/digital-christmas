@@ -1,7 +1,8 @@
 import { useEffect } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useWishStore } from '@/store/wishStore.ts'
-import { SlideshowGarland } from './SlideshowGarland.tsx'
+import { FairyLights } from './slideshow/FairyLights.tsx'
+import { useStringGeometry } from './slideshow/geometry.ts'
 
 /** pause between slides, so the camera settles and the tree gets a moment of its own */
 const GAP_MS = 1400
@@ -16,6 +17,7 @@ export function Slideshow() {
   const on = useWishStore((s) => s.slideshow)
   const idle = useWishStore((s) => !s.spotlight && s.spotlightQueue.length === 0 && !s.selected)
   const count = useWishStore((s) => s.wishes.size)
+  const geo = useStringGeometry()
 
   useEffect(() => {
     if (!on || !idle || !count) return
@@ -25,7 +27,7 @@ export function Slideshow() {
 
   return (
     <>
-      {/* a soft shadow behind the right-hand column so the card and garland read clearly */}
+      {/* a soft shadow behind the right-hand column so the card and lights read clearly */}
       <AnimatePresence>
         {on && (
           <motion.div
@@ -37,7 +39,13 @@ export function Slideshow() {
           />
         )}
       </AnimatePresence>
-      <SlideshowGarland />
+      <AnimatePresence>
+        {on && (
+          <motion.div key="lights" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 1.2 }}>
+            <FairyLights geo={geo} />
+          </motion.div>
+        )}
+      </AnimatePresence>
     </>
   )
 }
