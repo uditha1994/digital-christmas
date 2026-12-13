@@ -7,12 +7,16 @@ import { SlideshowBadge } from './Slideshow.tsx'
 
 const isLocal = (h: string) => h === 'localhost' || h === '127.0.0.1' || h === '[::1]'
 
-/** URL guests should open on their phones — the LAN address when the display runs on localhost. */
+/**
+ * URL guests should open on their phones: the public tunnel address when the
+ * party is online, else the LAN address when the display runs on localhost.
+ */
 async function resolveControlUrl(): Promise<string> {
   const { protocol, hostname, port } = window.location
   if (!isLocal(hostname)) return `${protocol}//${window.location.host}/control`
   try {
-    const { lanAddresses } = await fetchConfig()
+    const { lanAddresses, publicUrl } = await fetchConfig()
+    if (publicUrl) return `${publicUrl}/control`
     if (lanAddresses[0]) return `${protocol}//${lanAddresses[0]}${port ? `:${port}` : ''}/control`
   } catch {
     /* fall through */

@@ -38,18 +38,33 @@ async function decode(file: File): Promise<Drawable> {
   }
 }
 
-function canvasToBlob(canvas: HTMLCanvasElement, quality: number): Promise<Blob> {
-  return new Promise((resolve, reject) => {
-    canvas.toBlob(
-      (webp) => {
-        // Older Safari silently ignores webp and returns PNG — fall back to JPEG.
-        if (webp && webp.type === 'image/webp') return resolve(webp)
-        canvas.toBlob((jpeg) => (jpeg ? resolve(jpeg) : reject(new ImageError('Could not compress photo.'))), 'image/jpeg', quality)
-      },
-      'image/webp',
-      quality,
-    )
-  })
+const toBlob = (canvas: HTMLCanvasElement, type: string, quality: number) =>
+  new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, quality))
+
+/** whether this browser's canvas can write WebP (Safari can't: it hands back a PNG) */
+let nativeWebp: boolean | undefined
+
+/**
+ * WebP for every phone: Chrome/Android encode it natively; elsewhere (iPhone
+ * Safari) a small WebAssembly encoder is loaded on demand. WebP is ~30–50%
+ * smaller than JPEG at the same visual quality. JPEG remains the last resort.
+ */
+export async function canvasToBlob(canvas: HTMLCanvasElement, quality: number, forceWasm = false): Promise<Blob> {
+  if (nativeWebp !== false && !forceWasm) {
+    const webp = await toBlob(canvas, 'image/webp', quality)
+    nativeWebp = webp?.type === 'image/webp'
+    if (webp && nativeWebp) return webp
+  }
+  try {
+    const { default: encode } = await import('@jsquash/webp/encode')
+    const data = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height)
+    const buf = await encode(data, { quality: Math.round(quality * 100), method: 4 })
+    return new Blob([buf], { type: 'image/webp' })
+  } catch {
+    const jpeg = await toBlob(canvas, 'image/jpeg', quality)
+    if (!jpeg) throw new ImageError('Could not compress photo.')
+    return jpeg
+  }
 }
 
 async function encodeUnder(canvas: HTMLCanvasElement, maxBytes: number, startQuality: number) {
