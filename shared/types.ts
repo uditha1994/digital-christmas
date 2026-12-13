@@ -24,6 +24,8 @@ export interface CreateWishResponse {
 export interface AppConfig {
   /** LAN IPv4 addresses of the host machine; the client adds its own protocol + port. */
   lanAddresses: string[]
+  /** Public https origin (Cloudflare tunnel) when the party is online, else null. */
+  publicUrl: string | null
 }
 
 export interface ServerToClientEvents {

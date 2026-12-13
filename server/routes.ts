@@ -13,12 +13,24 @@ import { isUuid, validateWishEdit, validateWishFields } from './validation.ts'
 export const api = Router()
 const allow = createRateLimiter(config.rateLimitPerMinute)
 
+/**
+ * The guest's real address. Through a Cloudflare tunnel every request reaches us
+ * from cloudflared on this machine, with the visitor's address in CF-Connecting-IP.
+ */
+function clientIp(req: express.Request): string {
+  const remote = req.socket.remoteAddress ?? ''
+  const viaLocalProxy = remote === '127.0.0.1' || remote === '::1' || remote === '::ffff:127.0.0.1'
+  const cf = req.get('cf-connecting-ip')
+  if (viaLocalProxy && cf) return cf
+  return req.ip ?? remote ?? 'unknown'
+}
+
 api.get('/health', (_req, res) => {
   res.json({ ok: true })
 })
 
 api.get('/config', (_req, res) => {
-  const body: AppConfig = { lanAddresses: lanAddresses() }
+  const body: AppConfig = { lanAddresses: lanAddresses(), publicUrl: config.publicUrl }
   res.json(body)
 })
 
@@ -36,7 +48,7 @@ api.post('/wishes', wishUpload, async (req, res, next) => {
     const existing = findByClientId(fields.clientId)
     if (existing) return void res.status(200).json({ wish: existing, duplicate: true } satisfies CreateWishResponse)
 
-    if (!allow(req.ip ?? 'unknown')) {
+    if (!allow(clientIp(req))) {
       return void res.status(429).json({ error: 'Whoa, so many wishes! Please wait a moment and try again.' })
     }
 
