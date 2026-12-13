@@ -21,11 +21,24 @@ npm run party        # build + start on http://0.0.0.0:3000
 2. Open **`http://localhost:3000/tree?qr=1`** on the big screen and press **F** for fullscreen.
 3. Guests scan the QR code in the corner (it uses the laptop's LAN address, e.g. `http://192.168.1.20:3000/control`). The terminal also prints these URLs.
 
+### Put the party online (free) — guests can join from anywhere
+
+```bash
+npm run party:online
+```
+
+This builds the app, opens a free [Cloudflare quick tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/do-more-with-tunnels/trycloudflare/) and starts the server, then prints a public link such as `https://some-random-words.trycloudflare.com`. The join QR on the tree screen shows that link, so guests can scan it on the party Wi-Fi **or on mobile data**. Because the link is `https://`, the live selfie camera works on every phone.
+
+- Needs `cloudflared` once: `brew install cloudflared` (Windows: `winget install --id Cloudflare.cloudflared`). No Cloudflare account needed.
+- The laptop is the server: wishes and photos stay in `data/` on it. Keep the terminal open; the Mac is kept awake while it runs. **Ctrl+C** ends the party.
+- The link is new every time you start it, so start it once before guests arrive and leave it running. If the internet drops, it carries on for anyone on the local Wi-Fi.
+- Through the tunnel, the wish rate limit still applies per guest (it reads Cloudflare's `CF-Connecting-IP`).
+
 Big-screen controls: **F** / double-click → fullscreen · **Q** → show/hide join QR · **S** → wishes slideshow · drag → rotate · click a decoration → open its wish · **Esc** → close. The cursor and hints hide themselves when idle.
 
-**Selfie camera:** on `localhost` or `https://` the control page shows a live camera preview with Capture / Flip. Guests on plain `http://` over the LAN get their phone's own camera app instead (browsers only allow the live preview on secure pages); both end in the same selfie.
+**Selfie camera:** on `localhost` or `https://` the control page shows a live camera preview with Capture / Flip. Guests on plain `http://` over the LAN get their phone's own camera app instead (browsers only allow the live preview on secure pages); both end in the same selfie. Selfies are resized to 1080 px and saved as WebP on every phone (iPhones use a small built-in WebAssembly encoder), about half the size of a JPEG at the same quality.
 
-**Slideshow mode** (press **S**, click the corner button, or open `/tree?slideshow=1`): when no new wish is arriving, the tree replays saved wishes one by one. A string of old-fashioned Christmas lights droops across the top-right; a golden comet leaps from the guest's decoration (which gets a gold halo) up to the lights, shedding stardust and leaving a thread of flowing gold dots, and the wish arrives as a greeting card hung on a red velvet ribbon. Its crimson velvet cover swings open to the wish inside — selfie in a holly wreath, name, the wish word by word — with a candy-cane bar counting down 5 seconds; then the card closes and the comet carries it back into the decoration. The tree keeps turning throughout, keeps its full size and moves slightly left to balance the card, the next guests hang on the same string as little polaroids, and the join QR moves to the bottom-left. New wishes from guests always go first, and clicking a decoration pauses the show until its card is closed.
+**Slideshow mode** (press **S**, click the corner button, or open `/tree?slideshow=1`): when no new wish is arriving, the tree replays saved wishes one by one. A string of old-fashioned Christmas lights droops across the top-right; a golden comet leaps from the guest's decoration (which gets a gold halo) up to the lights, shedding stardust and leaving a thread of flowing gold dots, and the wish arrives as a greeting card hung on a red velvet ribbon. Its crimson velvet cover swings open to the wish inside — selfie in a holly wreath, name, the wish word by word — with a candy-cane bar counting down 5 seconds; then the card closes and the comet carries it back into the decoration. The tree keeps turning throughout, keeps its full size and moves slightly left to balance the card, the next guests hang on the same string as little polaroids, and the join QR stays small in the bottom-right corner. New wishes from guests always go first, and clicking a decoration pauses the show until its card is closed.
 
 **Guest panel extras** (`/control`):
 
@@ -50,6 +63,7 @@ The page asks for the admin key. Set it with `ADMIN_KEY`, or leave it unset and 
 | --- | --- | --- |
 | `PORT` | `3000` | Production HTTP port |
 | `DATA_DIR` | `./data` | Database + uploads location |
+| `PUBLIC_URL` | _(none)_ | Public https address shown in the join QR (set automatically by `npm run party:online`) |
 | `ADMIN_KEY` | _(generated)_ | Key for the `/admin` page and the `PATCH`/`DELETE /api/wishes/:id` endpoints (`x-admin-key` header). If unset, a random key is saved to `data/admin.key` |
 | `RATE_LIMIT_PER_MINUTE` | `8` | Max new wishes per guest IP per minute |
 

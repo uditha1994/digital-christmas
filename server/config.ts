@@ -13,8 +13,21 @@ export const config = {
   distDir: path.join(root, 'dist'),
   /** Admin page key. If unset, one is generated and saved to data/admin.key. */
   adminKey: process.env.ADMIN_KEY ?? '',
+  /** Public https address (e.g. a Cloudflare tunnel) — shown in the join QR instead of the LAN address. */
+  publicUrl: parsePublicUrl(process.env.PUBLIC_URL),
   /** Max wishes per client IP per minute (protects against button mashing / abuse). */
   rateLimitPerMinute: Number(process.env.RATE_LIMIT_PER_MINUTE ?? 8),
+}
+
+function parsePublicUrl(raw: string | undefined): string | null {
+  if (!raw) return null
+  try {
+    const url = new URL(raw)
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') return null
+    return url.origin
+  } catch {
+    return null
+  }
 }
 
 export const uploadsDir = () => path.join(config.dataDir, 'uploads')

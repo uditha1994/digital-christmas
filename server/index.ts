@@ -40,7 +40,8 @@ server.listen(config.port, '0.0.0.0', () => {
   const webPort = config.isProd ? config.port : 5173
   const lan = lanAddresses()
   console.log(`\n  ✦ Wish Tree server on :${config.port}${config.isProd ? '' : ' (API — open the Vite URL below)'}`)
-  console.log(`    Tree display  → http://localhost:${webPort}/tree`)
+  console.log(`    Tree display  → http://localhost:${webPort}/tree?qr=1`)
+  if (config.publicUrl) console.log(`    Guests (web)  → ${config.publicUrl}/control   ← in the QR code`)
   for (const ip of lan) console.log(`    Guests (LAN)  → http://${ip}:${webPort}/control`)
   console.log(`    Admin         → http://localhost:${webPort}/admin  (key: ${adminKey})`)
   console.log('')
