@@ -34,6 +34,19 @@ This builds the app, opens a free [Cloudflare quick tunnel](https://developers.c
 - The link is new every time you start it, so start it once before guests arrive and leave it running. If the internet drops, it carries on for anyone on the local Wi-Fi.
 - Through the tunnel, the wish rate limit still applies per guest (it reads Cloudflare's `CF-Connecting-IP`).
 
+#### Use your own domain (fixed link, still free)
+
+With your own domain the link never changes, so the QR can be printed on posters or table cards in advance. The domain is set in [`party.config.json`](party.config.json) (`msidigitalchristmas.site`, tunnel name `wish-tree`). Once per laptop:
+
+1. Add the domain to a free [Cloudflare](https://dash.cloudflare.com) account and, at the registrar where you bought it, switch its nameservers to the two Cloudflare gives you. Wait until Cloudflare shows the domain as **Active**.
+2. Log this laptop in to Cloudflare. A browser opens; pick the domain:
+   ```bash
+   cloudflared tunnel login
+   ```
+3. Run `npm run party:online`. The first time it creates the `wish-tree` tunnel and the DNS record for the domain by itself. From then on guests always use `https://msidigitalchristmas.site/control`.
+
+Until that's done, `npm run party:online` explains what's missing and uses a temporary `trycloudflare.com` link instead, so the party still works. `npm run party:online -- --quick` always uses a temporary link. The tunnel's key file lives in `~/.cloudflared/` on this laptop; to run the party from another computer, repeat step 2 there and copy that file over (or delete the tunnel in the Cloudflare dashboard and let the script create a new one).
+
 Big-screen controls: **F** / double-click → fullscreen · **Q** → show/hide join QR · **S** → wishes slideshow · drag → rotate · click a decoration → open its wish · **Esc** → close. The cursor and hints hide themselves when idle.
 
 **Selfie camera:** on `localhost` or `https://` the control page shows a live camera preview with Capture / Flip. Guests on plain `http://` over the LAN get their phone's own camera app instead (browsers only allow the live preview on secure pages); both end in the same selfie. Selfies are resized to 1080 px and saved as WebP on every phone (iPhones use a small built-in WebAssembly encoder), about half the size of a JPEG at the same quality.
@@ -63,6 +76,7 @@ The page asks for the admin key. Set it with `ADMIN_KEY`, or leave it unset and 
 | --- | --- | --- |
 | `PORT` | `3000` | Production HTTP port |
 | `DATA_DIR` | `./data` | Database + uploads location |
+| `PARTY_DOMAIN`, `PARTY_TUNNEL` | from `party.config.json` | Override the custom domain / tunnel name used by `npm run party:online` |
 | `PUBLIC_URL` | _(none)_ | Public https address shown in the join QR (set automatically by `npm run party:online`) |
 | `ADMIN_KEY` | _(generated)_ | Key for the `/admin` page and the `PATCH`/`DELETE /api/wishes/:id` endpoints (`x-admin-key` header). If unset, a random key is saved to `data/admin.key` |
 | `RATE_LIMIT_PER_MINUTE` | `8` | Max new wishes per guest IP per minute |
